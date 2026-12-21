@@ -9,7 +9,7 @@ export interface Command {
   timeout: number;
   groq?: { home: string; key: string };
 }
-export type Run = (command: Command) => Promise<{ code: number; stdout: string }>;
+export type Run = (command: Command) => Promise<{ code: number; stdout: string; stderr?: string }>;
 
 export const run: Run = ({ file, args, input, cwd, timeout, groq, diagnostics }) => new Promise((resolve, reject) => {
   const allowed = /^(SystemRoot|PATH|PATHEXT|TMP|TEMP|TMPDIR|HOME|LOCALAPPDATA|APPDATA|USERPROFILE|COMSPEC|PROGRAMDATA|USERNAME|HOMEDRIVE|HOMEPATH|WINDIR|ProgramFiles|OS|PROCESSOR_ARCHITECTURE|NUMBER_OF_PROCESSORS|XDG_RUNTIME_DIR)$/i;
@@ -29,9 +29,10 @@ export const run: Run = ({ file, args, input, cwd, timeout, groq, diagnostics })
   }
   const child = execFile(file, args, { cwd, env, timeout, windowsHide: true, maxBuffer: 8 * 1024 ** 2,
     shell: false, encoding: 'utf8' }, (error, stdout, stderr) => {
-    if (diagnostics) stdout += '\n' + stderr;
-    if (!error) resolve({ code: 0, stdout });
-    else if (typeof error.code === 'number' && !error.killed) resolve({ code: error.code, stdout });
+    // Test diagnostics are parsed into safe evidence by Sandbox, never logged here.
+    const output = diagnostics ? { stdout, stderr } : { stdout };
+    if (!error) resolve({ code: 0, ...output });
+    else if (typeof error.code === 'number' && !error.killed) resolve({ code: error.code, ...output });
     else reject(new Error('Worker failed or timed out'));
   });
   child.stdin?.on('error', () => reject(new Error('Worker input failed'))).end(input);

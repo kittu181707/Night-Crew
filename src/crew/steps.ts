@@ -3,7 +3,8 @@ import { branchFor, type Pull } from '../adapters/github.js';
 import { strategies, type Attempt } from '../adapters/tirion.js';
 import { authorizeAction, triage, verifyBase, verifyChange, verifyGate, verifyIdentity, verifyTestCounts,
   type Reason, type WorkItem } from '../policy/check.js';
-import type { Context, Job, Receipt } from './contracts.js';
+import type { Context, FlakyRetry, Job, Receipt, TestRun } from './contracts.js';
+import { TestsFailed } from '../adapters/results.js';
 
 export function stop(receipt: Receipt, reason: Reason, verdict: Receipt['verdict'] = 'failed') {
   receipt.reason = reason;
@@ -105,19 +106,58 @@ async function publish(ctx: Context, job: Job) {
   r.diff = { files: result.files, lines: result.lines };
 }
 
+async function testRun(ctx: Context, sha: string): Promise<TestRun> {
+  try {
+    return { result: 'pass', counts: await ctx.services.docker.test(ctx.lock.policy.target.repo, sha) };
+  } catch (error) {
+    if (!(error instanceof Error) || error.message !== 'TESTS_FAILED') return { result: 'BUILD_FAILED' };
+    const failed = error instanceof TestsFailed ? error : new TestsFailed();
+    return { result: 'TESTS_FAILED', failure: failed.failure, diagnostics: failed.diagnostics,
+      ...(failed.exitCode !== undefined && { exitCode: failed.exitCode }) };
+  }
+}
+
+async function tested(ctx: Context, r: Receipt, scope: FlakyRetry['scope'], sha: string): Promise<TestRun> {
+  let history = r.flaky_retry?.find(h => h.scope === scope && h.sha === sha);
+  if (!history) {
+    const first = await testRun(ctx, sha);
+    if (first.result !== 'TESTS_FAILED') return first;
+    history = { scope, sha, runs: [first] };
+    (r.flaky_retry ??= []).push(history);
+    // Persist the first failure before starting another fresh Docker suite.
+    ctx.save();
+  }
+  if (history.runs.length > 1) return history.runs[1]!;
+  // A crash after dispatch is ambiguous: never launch a third suite on resume.
+  if (history.retryStarted) return history.runs[0]!;
+  history.retryStarted = true;
+  ctx.save();
+  const retry = await testRun(ctx, sha);
+  history.runs.push(retry);
+  ctx.save();
+  return retry;
+}
+
 async function build(ctx: Context, r: Receipt) {
   if (r.tests || !r.head) return;
-  const { state, services: { docker }, lock: { policy: { target } } } = ctx;
-  try {
-    state.baseline ??= await docker.test(target.repo, r.base);
+  const { state } = ctx;
+  if (!state.baseline) {
+    const before = await tested(ctx, r, 'baseline', r.base);
+    if (before.result !== 'pass') return stop(r, before.result);
+    state.baseline = before.counts;
+    const history = r.flaky_retry?.find(h => h.scope === 'baseline' && h.sha === r.base);
+    if (history) state.baselineFlakyRetry = history;
+    else delete state.baselineFlakyRetry;
     ctx.save();
-    const after = await docker.test(target.repo, r.head);
-    r.tests = { before: state.baseline, after };
-    if (!verifyTestCounts(state.baseline, after).ok) stop(r, 'TESTS_FAILED');
+  } else if (state.baselineFlakyRetry?.sha === r.base && !r.flaky_retry?.some(h => h.scope === 'baseline' && h.sha === r.base)) {
+    (r.flaky_retry ??= []).push(structuredClone(state.baselineFlakyRetry));
     ctx.save();
-  } catch (error) {
-    stop(r, error instanceof Error && error.message === 'TESTS_FAILED' ? 'TESTS_FAILED' : 'BUILD_FAILED');
   }
+  const after = await tested(ctx, r, 'candidate', r.head);
+  if (after.result !== 'pass') return stop(r, after.result);
+  r.tests = { before: state.baseline, after: after.counts };
+  if (!verifyTestCounts(state.baseline, after.counts).ok) stop(r, 'TESTS_FAILED');
+  ctx.save();
 }
 
 export function samePull(pr: Pull | undefined, r: Receipt) {

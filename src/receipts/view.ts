@@ -24,15 +24,23 @@ export function lines(events: readonly RunEvent[], id?: string) {
     : '').join('');
 }
 
+export function retryEvidence(r: Receipt) {
+  return (r.flaky_retry ?? []).map(h => `<article><b>flaky_retry · ${esc(h.scope)} · ${h.runs[1]?.result === 'pass' ? 'retry passed · first failure retained' : 'retry did not pass'}</b>
+    <code>${esc(h.sha)}</code><ol>${h.runs.map((run, i) => `<li>Run ${i + 1} · ${esc(run.result)}${run.result === 'TESTS_FAILED'
+      ? `<p>${esc(run.failure.testName ?? "")} ${esc(run.failure.name)} · ${esc(run.failure.message)}</p><pre>${esc(JSON.stringify(run.diagnostics))}</pre>`
+      : run.result === 'pass' ? `<pre>${esc(JSON.stringify(run.counts))}</pre>` : ''}</li>`).join('')}</ol>
+    ${h.runs.length < 2 ? '<p>Retry result not recorded. An interrupted retry is not repeated.</p>' : ''}</article>`).join('');
+}
+
 function checks(r: Receipt) {
   const tests = r.tests;
   const counts = tests ? (['total','failed','skipped','assertions'] as const).map((key) =>
     `<tr><th>${key}</th><td>${esc(tests.before[key])}</td><td>${esc(tests.after[key])}</td></tr>`).join('') : '';
   const gate = r.gate;
   const analysis = gate ? `${esc(gate.status)} · ${esc(gate.newIssues)} new issues · ${gate.head === r.head ? 'Head matched' : 'Head mismatch'}<code>${esc(gate.head)}</code>` : 'No analysis recorded.';
-  return section('02', 'Clean build &amp; tests', counts
+  return section('02', 'Clean build &amp; tests', (counts
     ? `<table><tr><th>Metric</th><th>Before</th><th>After</th></tr>${counts}</table><small>Totals include pending tests. Assertions are static matches.</small>`
-    : '<p>No test result recorded.</p>') +
+    : '<p>No test result recorded.</p>') + retryEvidence(r)) +
     section('03', 'SonarQube', `<article>${analysis}</article><p>Post-merge gate · ${esc(r.postMerge?.status)}</p>${r.postMerge ? '<p>New issues on main · ' + esc(r.postMerge.newIssues) + '</p>' : ''}`);
 }
 

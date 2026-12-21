@@ -4,7 +4,7 @@ import { run, type Run } from './process.js';
 import { inspectOutdated } from './audit.js';
 
 import { project, type ProjectOptions } from './project.js';
-import { counts } from './results.js';
+import { counts, diagnostics, TestsFailed } from './results.js';
 export { counts } from './results.js';
 const npmFlags = ['--ignore-scripts', '--no-fund', '--no-audit', '--fetch-retries=1'];
 const writeManifests = "const fs=require('node:fs');const [pkg,lock]=JSON.parse(fs.readFileSync(0));fs.writeFileSync('package.json',pkg);fs.writeFileSync('package-lock.json',lock)";
@@ -18,7 +18,7 @@ for (const path of JSON.parse(fs.readFileSync(0,'utf8'))) {
 }
 console.log(n);`;
 
-type Task = (args: string[], online?: boolean, input?: string, outdated?: boolean, diagnostics?: boolean) => Promise<{ code: number; stdout: string }>;
+type Task = (args: string[], online?: boolean, input?: string, outdated?: boolean, diagnostics?: boolean) => ReturnType<Run>;
 export class Sandbox {
   constructor(private readonly execute: Run = run, private readonly options: ProjectOptions = {}) {}
 
@@ -28,7 +28,7 @@ export class Sandbox {
     const volume = 'nightcrew-' + randomUUID();
     const docker = async (args: string[], input = '', outdated = false, diagnostics = false) => {
       const result = await this.execute({ file: 'docker', args, input, diagnostics, timeout: 630_000 });
-      if (result.code !== 0 && !(outdated && result.code === 1)) throw new Error('BUILD_FAILED');
+      if (result.code !== 0 && !diagnostics && !(outdated && result.code === 1)) throw new Error('BUILD_FAILED');
       return result;
     };
     const mount = ['-v', volume + ':/repo'];
@@ -77,9 +77,12 @@ export class Sandbox {
       const assertions = Number((await call(['node', '-e', assertionCount], false, plan.assertionInput)).stdout.trim());
       await call(plan.install, true);
       if (plan.build) await call(plan.build);
+      const result = await call(plan.test, false, '', false, true);
+      const evidence = diagnostics(result.stdout, result.stderr);
+      if (result.code !== 0) throw new TestsFailed(evidence, result.code);
       try {
-        return counts((await call(plan.test, false, '', false, true)).stdout, assertions);
-      } catch { throw new Error('TESTS_FAILED'); }
+        return counts(result.stdout + '\n' + (result.stderr ?? ''), assertions);
+      } catch { throw new TestsFailed(evidence, result.code); }
     });
   }
 }

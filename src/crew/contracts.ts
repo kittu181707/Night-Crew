@@ -4,6 +4,7 @@ import type { GitHub } from '../adapters/github.js';
 import type { Sonar } from '../adapters/sonar.js';
 import type { Attempt, Tirion } from '../adapters/tirion.js';
 import type { Sandbox } from '../adapters/sandbox.js';
+import type { FailureDetail, TestDiagnostics } from '../adapters/results.js';
 import type { AgentIdentity, FileChange, GateEvidence, Reason, TestCounts, WorkItem } from '../policy/check.js';
 import type { LockedPolicy } from '../policy/loader.js';
 
@@ -31,6 +32,16 @@ export interface Options {
   scoutWindow?: number;
   overnight?: { until: number; intervalMs: number; now: () => number; sleep: (ms: number) => Promise<void> };
 }
+export type TestRun =
+  | { result: 'pass'; counts: TestCounts }
+  | { result: 'TESTS_FAILED'; failure: FailureDetail; diagnostics: TestDiagnostics; exitCode?: number }
+  | { result: 'BUILD_FAILED' };
+export interface FlakyRetry {
+  scope: 'baseline' | 'candidate';
+  sha: string;
+  runs: TestRun[];
+  retryStarted?: boolean;
+}
 export interface Receipt {
   item: WorkItem;
   policyHash: string;
@@ -46,6 +57,7 @@ export interface Receipt {
   head?: string;
   diff?: { files: number; lines: number };
   tests?: { before: TestCounts; after: TestCounts };
+  flaky_retry?: FlakyRetry[];
   pr?: number;
   url?: string;
   gate?: GateEvidence;
@@ -67,6 +79,7 @@ export interface State {
   after?: Measurement;
   observations?: Measurement[];
   baseline?: TestCounts;
+  baselineFlakyRetry?: FlakyRetry;
   active?: Job;
   selected?: Partial<Record<Role, string>>;
   receipts: Receipt[];

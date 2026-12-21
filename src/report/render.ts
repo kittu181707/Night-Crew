@@ -1,6 +1,6 @@
 import type { Measurement, Receipt } from '../crew/contracts.js';
 import type { RunEvent } from '../state/run-log.js';
-import { decision, key, lines, name } from '../receipts/view.js';
+import { decision, key, lines, name, retryEvidence } from '../receipts/view.js';
 import { esc, page, section } from './page.js';
 import { summarize } from './summary.js';
 
@@ -52,6 +52,7 @@ export function render(runId: string, receipts: Receipt[], events: RunEvent[], m
       <p>Last event · ${esc(previous?.stage)} ${esc(previous?.event)} at ${esc(previous?.timestamp)}</p>
       <p>Resume point · ${esc(next?.stage)} · ${esc(next?.itemId)}</p>${receipt ? row(receipt) : ''}</article>`;
   }).join('');
+  const retries = receipts.filter(r => r.flaky_retry?.length).map(r => row(r, true) + retryEvidence(r)).join('');
   const pending = receipts.filter((r) => !r.ended).map((r) => row(r,true)).join('');
   const interrupted = s.end ? '' : '<article>Run incomplete. No completion event was logged. The exact stop time is unknown.</article>';
   const read = group('read_only').map((r) => row(r)).join('');
@@ -61,7 +62,7 @@ export function render(runId: string, receipts: Receipt[], events: RunEvent[], m
   return page('Morning Report', runId, meta,
     (review ? `<article>${review}</article>` : '') +
     `<div class="stats">${totals}</div>${s.unfinished ? '<p>Unfinished items · ' + s.unfinished + '</p>' : ''}` +
-    section('01','What went wrong',interrupted + trouble + pending + resumes) +
+    section('01','What went wrong',interrupted + trouble + retries + pending + resumes) +
     section('02','Merged changes',group('merged').map((r) => row(r)).join('')) +
     section('03','Waiting for you',group('pr_open','needs_human').map((r) => row(r)).join('')) +
     section('04','Before and after',inventory(measurements) + extra) +

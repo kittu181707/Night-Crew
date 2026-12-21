@@ -9,6 +9,7 @@ import { runMaintenance } from '../dist/src/crew/index.js';
 import { GitHub } from '../dist/src/adapters/github.js';
 import { forkTransport } from '../dist/src/adapters/gh.js';
 import { Sonar } from '../dist/src/adapters/sonar.js';
+import { TestsFailed } from '../dist/src/adapters/results.js';
 import { Sandbox } from '../dist/src/adapters/sandbox.js';
 import { run } from '../dist/src/adapters/process.js';
 
@@ -39,6 +40,10 @@ const git = new GitHub(lock, owner, token, transport);
 const sonar = new Sonar(target.sonar_project_key, env.SONAR_TOKEN);
 const docker = new Sandbox();
 
+function failure(error) {
+  return { result:'TESTS_FAILED', failure:error.failure, diagnostics:error.diagnostics, exitCode:error.exitCode };
+}
+
 async function preflight() {
   lock.assertUnchanged();
   const result = await run({ file:worker, args:['--version'], timeout:15000 });
@@ -56,11 +61,28 @@ async function preflight() {
   const inventory = await docker.inventory(await git.file(head,'package.json'), await git.file(head,'package-lock.json'));
   const issues = await sonar.scout();
   const eligible = items => items.filter(item => triage(lock.policy, item).ok).length;
-  const checks = await docker.test(target.repo,head);
+  const flaky_retry = [];
+  let checks;
+  try {
+    checks = await docker.test(target.repo, head);
+  } catch (error) {
+    if (!(error instanceof TestsFailed)) throw error;
+    const history = { scope:'baseline', sha:head, runs:[failure(error)] };
+    flaky_retry.push(history);
+    process.stderr.write(JSON.stringify({ flaky_retry }) + '\n');
+    try {
+      checks = await docker.test(target.repo, head);
+      history.runs.push({ result:'pass', counts:checks });
+    } catch (retry) {
+      history.runs.push(retry instanceof TestsFailed ? failure(retry) : { result:'BUILD_FAILED' });
+      process.stderr.write(JSON.stringify({ flaky_retry }) + '\n');
+      throw retry;
+    }
+  }
   if (await git.base() !== head) throw new Error('Target changed during preflight');
   lock.assertUnchanged();
   process.stdout.write(JSON.stringify({ mode, at:new Date().toISOString(), window, expectedPolicyHash,
-    repo:target.repo, head, gate, checks, outdated:inventory.total, dependencies:eligible(inventory.workItems),
+    repo:target.repo, head, gate, checks, ...(flaky_retry.length && { flaky_retry }), outdated:inventory.total, dependencies:eligible(inventory.workItems),
     sonar:eligible(issues), routes:models.map(({provider,model}) => ({provider,model})),
     worker:result.stdout.trim() }, null, 2) + '\n');
 }

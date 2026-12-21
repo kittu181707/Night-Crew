@@ -150,6 +150,7 @@ async function wait(ctx: Context, log: RunLog, observe: boolean) {
   if (!ctx.state.active && head !== ctx.state.base) {
     ctx.state.base = head;
     delete ctx.state.baseline;
+    delete ctx.state.baselineFlakyRetry;
     if (!observe) delete ctx.state.queue;
   }
   ctx.save();
@@ -193,6 +194,7 @@ async function execute(options: Options, journal: Journal, log: RunLog) {
     if (!state.active && state.queue && await git.base() !== state.base) {
       state.base = await git.base();
       delete state.baseline;
+      delete state.baselineFlakyRetry;
       delete state.queue;
     }
     if (!state.queue) {
