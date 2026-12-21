@@ -90,3 +90,8 @@ test('a Mocha timing failure keeps the suite, test and measured budget', () => {
   });
   assert.equal(diagnostics('1) token=private:\nError: private').stdout.failure?.testName, undefined);
 });
+
+test('diagnostic prefixes tolerate whitespace without ambiguous matching', () => {
+  const output = 'Error:' + ' '.repeat(25000) + 'Timeout of 123ms exceeded.';
+  assert.equal(diagnostics(output).stdout.failure?.message, 'Timeout of 123ms exceeded.');
+});

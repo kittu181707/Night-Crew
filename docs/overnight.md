@@ -14,6 +14,12 @@ The launcher verifies the [policy digest](../policies/overnight/sha256.txt). The
 
 Use a clean, trusted checkout of the reviewed commit. Follow the [setup](../README.md#try-a-read-only-review) first. In PowerShell 7, `./scripts/fresh.ps1` clones remote main into a new temporary directory, verifies HEAD, installs pinned dependencies, runs all checks and exercises the no-key dry run.
 
+## Verify the release
+
+In PowerShell 7, run `./scripts/qualify.ps1` from a clean checkout after CI and Cloud analysis complete. The script compares local HEAD with remote main, looks up the push workflow for that SHA and requests the quality gate by the exact main analysis ID. Pending results, revision mismatch and non-green results stop qualification. Check again after the final evidence commit. The Night Crew gate is independent of the fork's gate.
+
+During verification the retry parser attracted a TypeScript S8786 finding even though the gate passed. The parser now trims leading spaces after matching the error prefix. A long-whitespace regression test exercises this path. The target JavaScript finding remains separate and unresolved.
+
 ## Check without launching
 
 Use the ignored local `.env`. Set `FORK_OWNER`, `SONAR_TOKEN` and at least one configured model and key pair as described in [Running the crew](crew.md). The frozen policy owns the target project key. The launcher uses the configured Tirion profile. Set `TIRION_PATH` to override the executable or `TIRION_GROQ_MODEL` with `GROQ_API_KEY` to use a separate Groq profile. For GitHub, supply a fork-only fine-grained token or use an authenticated `gh` login with push permission. The CLI transport allows only the fork and operations needed by the adapters. Never give the worker a GitHub credential.

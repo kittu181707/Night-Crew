@@ -25,9 +25,9 @@ export function diagnostics(stdout: string, stderr = ''): TestDiagnostics {
   const stream = (text: string) => {
     const lines = stripVTControlCharacters(text.slice(-32768)).split(/\r?\n/).map(line => line.trim());
     const summaries = lines.filter(line => /^(?:\d+ (?:passing|pending|failing)(?: \([\d.ms ]+\))?|[#ℹ] (?:tests|pass|fail|cancelled|skipped|todo) \d+)$/.test(line)).slice(0, 8);
-    const match = lines.map(line => /^(?:Uncaught )?(Error|TypeError|RangeError|ReferenceError|SyntaxError|AssertionError)(?: \[ERR_[A-Z_]+\])?:\s*(.*)$/.exec(line)).find(Boolean);
+    const match = lines.map(line => /^(?:Uncaught )?(Error|TypeError|RangeError|ReferenceError|SyntaxError|AssertionError)(?: \[ERR_[A-Z_]+\])?:(.*)$/.exec(line)).find(Boolean);
     if (!match) return { summaries };
-    const raw = match[2]!;
+    const raw = match[2]!.trimStart();
     const timeout = /^Timeout of (\d{1,9})ms exceeded\./.exec(raw);
     const assertion = /^(?:expected|Expected) [-+\d.e]+ to (?:equal|be|be strictly equal to) [-+\d.e]+[.!]?$/.test(raw);
     const timing = /^highlighting \d{1,12} bytes took \d{1,9}ms \(budget \d{1,9}ms\)(?: - [a-z ]{1,80})?$/.test(raw);
