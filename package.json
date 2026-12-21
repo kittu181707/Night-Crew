@@ -14,7 +14,8 @@
     "check": "npm run typecheck && npm run lint && npm test",
     "dry-run": "node scripts/review.js",
     "report": "node scripts/report.js",
-    "plug-test": "node scripts/plug.js"
+    "plug-test": "node scripts/plug.js",
+    "rollback-test": "node scripts/rollback.js"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

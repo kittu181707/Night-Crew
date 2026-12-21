@@ -34,7 +34,7 @@ async function squash(ctx: Context, job: Job) {
   return git.merge(name, pr);
 }
 
-async function watch(ctx: Context, r: Receipt, merged: string) {
+export async function watch(ctx: Context, r: Receipt, merged: string) {
   const { services: { git, sonar }, lock: { policy } } = ctx;
   try {
     r.postMerge ??= await sonar.gate(policy.target.base_branch, merged, policy.post_merge.poll_gate_minutes * 60000);

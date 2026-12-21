@@ -1,0 +1,112 @@
+{
+  "kind": "isolated-post-merge-test",
+  "started": "2026-12-21T09:31:15.611Z",
+  "project": "rollback-e362c4e1-c31e-476f-903b-83b9c00b17f1",
+  "base": "ae33293ea2e5c6a5fdea792314bddda292091436",
+  "head": "7d9f494aa27481b316096c4a351ae7ea77c3ee3b",
+  "merged": "c8e012b02fea3af311703165f14060d7974168e1",
+  "attempts": [],
+  "scans": [
+    {
+      "head": "ae33293ea2e5c6a5fdea792314bddda292091436",
+      "status": "OK",
+      "newIssues": 0,
+      "analysis": "9cdbc263-61d2-48be-bbd9-82eedbd0cb24",
+      "at": "2026-12-21T09:32:09+0000",
+      "conditions": [
+        {
+          "status": "OK",
+          "metricKey": "violations",
+          "comparator": "GT",
+          "errorThreshold": "0",
+          "actualValue": "0"
+        }
+      ]
+    },
+    {
+      "head": "c8e012b02fea3af311703165f14060d7974168e1",
+      "status": "ERROR",
+      "newIssues": 1,
+      "analysis": "1874d1a2-747d-4f74-907d-761462c87d9d",
+      "at": "2026-12-21T09:34:48+0000",
+      "conditions": [
+        {
+          "status": "OK",
+          "metricKey": "new_coverage",
+          "comparator": "LT",
+          "errorThreshold": "80",
+          "actualValue": "0.0"
+        },
+        {
+          "status": "OK",
+          "metricKey": "new_duplicated_lines_density",
+          "comparator": "GT",
+          "errorThreshold": "3",
+          "actualValue": "0.0"
+        },
+        {
+          "status": "ERROR",
+          "metricKey": "new_violations",
+          "comparator": "GT",
+          "errorThreshold": "0",
+          "actualValue": "1"
+        },
+        {
+          "status": "ERROR",
+          "metricKey": "violations",
+          "comparator": "GT",
+          "errorThreshold": "0",
+          "actualValue": "1"
+        }
+      ]
+    },
+    {
+      "head": "205f7b9dfa9b8fd0ef43d033602cd4a329c46524",
+      "status": "OK",
+      "newIssues": 0,
+      "analysis": "10e871cb-8984-4d22-97e7-5875d7bc6cd0",
+      "at": "2026-12-21T09:37:34+0000",
+      "conditions": [
+        {
+          "status": "OK",
+          "metricKey": "new_coverage",
+          "comparator": "LT",
+          "errorThreshold": "80",
+          "actualValue": "0.0"
+        },
+        {
+          "status": "OK",
+          "metricKey": "new_duplicated_lines_density",
+          "comparator": "GT",
+          "errorThreshold": "3",
+          "actualValue": "0.0"
+        },
+        {
+          "status": "OK",
+          "metricKey": "new_violations",
+          "comparator": "GT",
+          "errorThreshold": "0",
+          "actualValue": "0"
+        },
+        {
+          "status": "OK",
+          "metricKey": "violations",
+          "comparator": "GT",
+          "errorThreshold": "0",
+          "actualValue": "0"
+        }
+      ]
+    }
+  ],
+  "postMerge": {
+    "head": "c8e012b02fea3af311703165f14060d7974168e1",
+    "status": "ERROR",
+    "newIssues": 1
+  },
+  "reverted": "205f7b9dfa9b8fd0ef43d033602cd4a329c46524",
+  "reason": "GATE_FAILED",
+  "verdict": "reverted",
+  "originalTree": "f6f9c5dfd61c1d1501945d07050e01547285449e",
+  "restoredTree": "f6f9c5dfd61c1d1501945d07050e01547285449e",
+  "ended": "2026-12-21T09:39:42.019Z"
+}
