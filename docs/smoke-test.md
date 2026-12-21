@@ -2,7 +2,7 @@
 
 **21 December 2026 · Windows ARM64 · Setup only**
 
-Omega recovered a killed cookbook workflow in a fresh process. Tirion ran without a terminal and reported both tested errors correctly. A successful model-backed edit is pending the owner's provider selection. These checks do not count toward the six-hour run or the product recovery demonstration.
+Omega recovered a killed cookbook workflow in a fresh process. Tirion ran without a terminal and reported both tested errors correctly. A live ChatGPT-backed edit created a working one-line script. These checks do not count toward the six-hour run or the product recovery demonstration.
 
 ## Machines and tools
 
@@ -20,24 +20,35 @@ The [Windows installer](https://github.com/tirioncode/tirion/blob/main/install.p
 
 ## Tirion headless checks
 
-The test used a scratch directory, an isolated Tirion home, no inherited provider credentials, closed stdin and separate stdout and stderr pipes. No model account was connected, no model call was made and no terminal was attached.
+The test used a scratch directory, an isolated Tirion home, no inherited provider credentials, closed stdin and separate stdout and stderr pipes for the two negative cases. Those two cases made no model calls. The positive case used the authenticated ChatGPT profile with the same non-interactive stream arrangement.
 
 | Invocation | Exit | stdout | stderr |
 | --- | --- | --- | --- |
 | `tirion --prompt "@missing-night-crew-input.txt"` | 1 | Empty | Missing prompt file diagnostic |
 | `tirion --prompt "Print only HELLO." --format result-json --prompt-permission-mode fail-on-ask --timeout 20` | 1 | One JSON object with failed outcome, zero tool calls and zero model steps | No provider configured |
-| Successful one-line file creation | Pending | Unmeasured | Unmeasured |
+| ChatGPT profile, one-line file creation | 0 | JSON result, completed, two model steps and one tool call | 196 bytes of diagnostics |
 
-Both failure paths terminated without asking for input. An early input failure can leave stdout empty even though a model-configuration failure produces a structured result. The [headless reference](https://www.tirioncode.com/docs/automation/) documents exit 0 for completion. This has yet to be observed with a connected model here.
+Both failure paths terminated without asking for input. An early input failure can leave stdout empty even though a model-configuration failure produces a structured result. The [headless reference](https://www.tirioncode.com/docs/automation/) describes the exit codes and structured output.
 
-After the owner configures Tirion, repeat the test from an empty scratch folder using the configured profile, without a TTY. Capture both streams and the exit code independently.
+The Build role used `profile:chatgpt/gpt-6.1-sol`. Tirion reported an active OAuth session. The first login attempt failed because the profile did not exist. Setting the provider alone also left authentication unconfigured. The user profile passed `tirion config validate` after choosing ChatGPT OAuth. An interactive setup launch required a terminal capable of rendering the UI.
+
+The successful test ran with stdin closed, two output pipes, no API keys inherited and a 120-second limit. The file contents matched the requested line before execution. Node printed exactly `hello` and exited 0.
 
 ```powershell
-tirion --prompt "Create hello.js containing only console.log('hello');" --format result-json --prompt-permission-mode fail-on-ask --timeout 120
+tirion --prompt "Use your file editing tool to create hello.js in the current directory containing only console.log('hello'); on a single line. Do not run any commands or access other files. Respond with DONE only." --format result-json --prompt-permission-mode fail-on-ask --timeout 120
 node hello.js
 ```
 
-Require a completed outcome, exit 0, the expected file and exactly one output line containing `hello`. A command that only returns text does not pass the file-write test.
+## Provider readiness and SonarQube
+
+| Check | Observed result |
+| --- | --- |
+| Gemini | Model listing returned HTTP 200 and included `gemini-3.1-flash-lite`. |
+| Groq | Model listing returned HTTP 200 and included `openai/gpt-oss-120b` and `qwen/qwen3.8-27b`. |
+| Omega provider discovery | Separate noninteractive `omega setup --provider google` and `omega setup --provider groq` checks exited 0. Each received only its corresponding model credential. |
+| SonarQube Cloud | The [public main branch](https://sonarcloud.io/summary/overall?id=kittu181707_Night-Crew) was analyzed with 0 lines of code and gate status `NONE` (Not computed) on the setup skeleton. |
+
+Model listing checks authentication. No Gemini or Groq generation, fallback, rate-limit or six-hour workload test was run. The SonarQube gate still needs to pass on real code.
 
 ## Omega setup and platform caveat
 
@@ -73,6 +84,6 @@ The recipe's event handler writes a temporary file and renames it to `checkpoint
 ## Other cookbook checks
 
 - [Recipe 41](https://github.com/future-agi/omega/tree/76cf07dcc8e7d4f84b9d1e8d073574a351e07bdf/examples/cookbook/41-nightly-scheduled-agent) was reviewed. Its scheduler persists the last successful due time in `nightly.schedule.json` and uses `.omega/runs.sqlite` for the queue. No scheduled task was installed.
-- [Recipe 52](https://github.com/future-agi/omega/tree/76cf07dcc8e7d4f84b9d1e8d073574a351e07bdf/examples/cookbook/52-supervise-cli-subagents) was reviewed. Its `reviewOnce` library example ran the bundled stand-in reviewer successfully with exit 0. This only verifies a supervised Node worker. Tirion delegation, network isolation and live model access remain unverified.
+- [Recipe 52](https://github.com/future-agi/omega/tree/76cf07dcc8e7d4f84b9d1e8d073574a351e07bdf/examples/cookbook/52-supervise-cli-subagents) was reviewed. Its `reviewOnce` library example ran the bundled stand-in reviewer successfully with exit 0. This only verifies a supervised Node worker. Omega-to-Tirion delegation and isolated shell networking remain unverified.
 
 See [setup status](setup-status.md) for the remaining owner actions.
