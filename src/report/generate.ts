@@ -31,7 +31,7 @@ export function generate(directory: string, run: string) {
   const dir = join(directory, run);
   mkdirSync(dir, { recursive: true });
   const path = join(dir, 'measurements.json');
-  const counts = existsSync(path) ? z.object({ runId: z.literal(run), before: measurement, after: measurement })
+  const counts = existsSync(path) ? z.object({ runId: z.literal(run), before: measurement, after: measurement, notes: z.array(z.string()).optional() })
     .parse(JSON.parse(readFileSync(path, 'utf8'))) : undefined;
   const receipts: Receipt[] = [];
   for (const file of readdirSync(dir).sort()) {

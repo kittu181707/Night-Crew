@@ -4,21 +4,21 @@ Night Crew is under development. Read the [README](README.md), [setup status](do
 
 ## Module layout
 
-The current baseline includes `src/state/run-log.ts` and `src/policy/` with temporary-directory tests under `test/`, TypeScript and ESLint configuration, and a bounded GitHub Actions check. The remaining module boundaries below are planned.
+The source is grouped by responsibility.
 
 | Path | Responsibility |
 | --- | --- |
 | `src/crew/` | Scout, Triage, Fixer, Verifier, Merger and Reporter on Omega. |
 | `src/policy/` | Schema, loading, policy hash and deterministic assertions. |
 | `src/adapters/` | GitHub, SonarQube, Tirion worker and dependency-audit boundaries. |
-| `src/state/` | Current append-only run log. Durable checkpoints and external-operation idempotency are planned. |
+| `src/state/` | Append-only run log and SQLite journal for checkpoints and recovery. |
 | `src/receipts/` | Per-item receipt data and offline HTML rendering. |
 | `src/report/` | Morning Report built only from receipts and logs. |
-| `src/cli/` | Future run, dry-run, report and resume entry points. |
+| `src/cli/` | Read-only review and scheduling. |
 | `test/` | Unit and integration tests, including independent verification and recovery. |
 | `scripts/` | Build cleanup and future verification helpers. |
 | `docs/` | Setup observations, architecture notes and the demo plan. |
-| `runs/` | Future real timestamped logs, receipts and reports. No sample run evidence. |
+| `runs/` | Timestamped logs, receipts and reports from real runs. Keep test evidence separately labelled. |
 
 ## Local checks and CI
 

@@ -6,9 +6,25 @@ The dependency PR is green. Did the fix pass the original tests, or did the agen
 
 Night Crew is an overnight maintenance crew for GitHub repositories. Each proposed change comes with a receipt you can open in the morning to see what changed, which tests ran and why the crew accepted or refused it.
 
-**Under development.** The event log, [policy layer](docs/policy.md) and [service adapters](docs/adapters.md) are implemented. The policy layer includes deterministic checks and adversarial unit tests. The [setup checks](docs/smoke-test.md) are complete. The [six Omega agents](docs/crew.md) choose actions from live evidence, record decisions and resume from local checkpoints. See the [read-only run](runs/omega-review/) for a model-selected queue with no package filter. The [two-item Level 1 trial](docs/level-one-trial.md) includes the interrupted first attempt and both verified fork PRs. The [offline Morning Report](docs/reports.md) is available. The one-command dry run and six-hour run are still pending.
+**Under development.** The event log, [policy layer](docs/policy.md) and [service adapters](docs/adapters.md) are implemented. The policy layer includes deterministic checks and adversarial unit tests. The [setup checks](docs/smoke-test.md) are complete. The [six Omega agents](docs/crew.md) choose actions from live evidence, record decisions and resume from local checkpoints. See the [read-only run](runs/omega-review/) for a model-selected queue with no package filter. The [two-item Level 1 trial](docs/level-one-trial.md) includes the interrupted first attempt and both verified fork PRs. The [offline Morning Report](docs/reports.md) is available. The six-hour run is still pending.
 
 [Repository](https://github.com/kittu181707/Night-Crew) · [SonarQube Cloud dashboard](https://sonarcloud.io/summary/overall?id=kittu181707_Night-Crew) · [MIT license](LICENSE)
+
+## Try a read-only review
+
+Use Git, Node.js 22.18 or newer and Docker running Linux containers. Start in the cloned repository with Docker online. No tokens, model account or configuration file are required.
+
+```sh
+npm ci --ignore-scripts
+npm run build
+npm run dry-run -- kittu181707/night-crew-highlightjs
+```
+
+Open the printed `runs/<run-id>/index.html` locally. Substitute any public GitHub `owner/repo` with a root npm lockfile. Omit the name to use the demo fork from `.env.example`. The reviewer discovers the default branch, reads the npm manifests at the pinned commit and checks live version changes against a read-only policy. It never sends the repository a write request. Missing scans appear as warnings and the command exits with a nonzero status.
+
+For recovery, run `npm run plug-test` after the same setup. The helper kills a separate process during verification, restarts the same job and checks that another restart changes no receipt or log. It needs at least one live finding. You can supply a repository with `npm run plug-test -- owner/repo`.
+
+This local preview uses deterministic checks. To exercise the [six model-backed Omega roles](docs/crew.md), use `runMaintenance`. The preview can also list Sonar findings if `SONAR_REPO` matches the requested repo and `SONAR_PROJECT_KEY` and `SONAR_TOKEN` are set in the environment or a local `.env`. The preview authorizes no Sonar fixes.
 
 ## How a change earns a receipt
 

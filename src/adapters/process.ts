@@ -17,6 +17,11 @@ export const run: Run = ({ file, args, input, cwd, timeout, groq, diagnostics })
   // A background trace uploader can keep the disposable profile locked on Windows.
   env.TIRION_DISABLE_TRACE_UPLOADS = 'true';
   env.TIRION_DISABLE_TELEMETRY = 'true';
+  if (file === 'git') {
+    env.GIT_TERMINAL_PROMPT = '0';
+    env.GIT_CONFIG_NOSYSTEM = '1';
+    env.GIT_CONFIG_GLOBAL = '/dev/null';
+  }
   if (groq) {
     env.TIRION_HOME = groq.home;
     env.TIRION_BUILD_PROVIDER_PROFILE = 'groq';

@@ -4,7 +4,7 @@ import { decision, key, lines, name } from '../receipts/view.js';
 import { esc, page, section } from './page.js';
 import { summarize } from './summary.js';
 
-export interface Measurements { before: Measurement; after: Measurement }
+export interface Measurements { before: Measurement; after: Measurement; notes?: string[] | undefined }
 
 function inventory(m?: Measurements) {
   const row = (label: string, field: 'sonar' | 'outdated') =>
@@ -57,7 +57,9 @@ export function render(runId: string, receipts: Receipt[], events: RunEvent[], m
   const read = group('read_only').map((r) => row(r)).join('');
   const extra = read ? `<details><summary>${s.readOnly} read-only findings</summary>${read}</details>` : '';
   const meta = (s.start ?? 'Start unavailable') + ' — ' + (s.end ?? 'Incomplete') + ' · ' + duration(s.durationMs);
+  const review = measurements?.notes?.map(note => `<p>${esc(note)}</p>`).join('');
   return page('Morning Report', runId, meta,
+    (review ? `<article>${review}</article>` : '') +
     `<div class="stats">${totals}</div>${s.unfinished ? '<p>Unfinished items · ' + s.unfinished + '</p>' : ''}` +
     section('01','What went wrong',interrupted + trouble + pending + resumes) +
     section('02','Merged changes',group('merged').map((r) => row(r)).join('')) +

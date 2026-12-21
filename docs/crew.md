@@ -19,6 +19,10 @@ Use Node 22.18 or later, Linux containers in Docker and, for edit proposals, the
 
 The checked-in [policy](../nightcrew.yml) stays at Level 0. For an owner-controlled Level 1 run, use a separate policy file, set trust_level to 1 and keep the repository, branch and Sonar project consistent. Give only the supervising process a fine-grained token limited to the fork. Write access is never needed for the upstream project.
 
+## Preview and recovery
+
+`npm run dry-run -- owner/repo review-one` uses a separate local Level 0 engine with no model credentials. A complete invocation with the same arguments rebuilds the report from saved results. An interrupted invocation resumes the pending verifier using the saved queue. Give each new review its own ID. Use a trusted directory and keep the local SQLite files. The preview samples the branch again at verification and at completion. Unsupported inputs and service outages are shown separately from findings.
+
 ## Bounded run from Node
 
 Run this example as an ES module from the repository root after building. It reads the checked-in policy. Use a new run ID for a new run, or the same ID, directory, policy and options to resume.
