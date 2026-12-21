@@ -81,6 +81,7 @@ export interface State {
   baseline?: TestCounts;
   baselineFlakyRetry?: FlakyRetry;
   active?: Job;
+  lastItemStartedAt?: number;
   selected?: Partial<Record<Role, string>>;
   receipts: Receipt[];
   usage: { prs: number; merges: number };

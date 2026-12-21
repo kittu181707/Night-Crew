@@ -17,6 +17,7 @@ const enabledFalse = z.strictObject({ enabled: z.literal(false).default(false) }
 const schema = z.strictObject({
   version: z.literal(1).default(1),
   trust_level: z.union([z.literal(0), z.literal(1), z.literal(2)]).default(0),
+  min_minutes_between_items: z.number().int().min(0).max(1440).default(0),
   target: z.strictObject({
     repo: z.string().regex(/^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,38})\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/)
       .refine((value) => !value.endsWith('.git') && !value.endsWith('.') && !value.includes('..')),

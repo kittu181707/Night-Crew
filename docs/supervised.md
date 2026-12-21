@@ -10,7 +10,7 @@ Each invocation used one eligible finding, `sonar-088e055130cb0479` at `src/lang
 | [trial-sonar-two](../runs/trial-sonar-two) | supervised trial, not qualifying unattended evidence | Supplied pinned source context. Verifier deferred [negative lookbehind](../runs/trial-sonar-two/tirion-1.patch), 1 addition and 1 deletion of 80 allowed. |
 | [trial-sonar-three](../runs/trial-sonar-three) | supervised trial, not qualifying unattended evidence | Added review context and a compatibility constraint. Verifier deferred [positive lookahead](../runs/trial-sonar-three/tirion-1.patch), 1 addition and 1 deletion of 80 allowed. |
 
-All three ended with `AGENT_DEFERRED`. The decisions contain no rationale. My review found a browser compatibility risk in the second trial. The third proposal repeats the same character predicate and still allows an unanchored search to restart at successive spaces. Neither proves removal of the finding. No baseline or head suite, PR, or PR gate was reached. Stopped after three invocations and disabled source fixes for overnight use. The frozen checksum is intentionally stale until the schedule change.
+All three ended with `AGENT_DEFERRED`. The decisions contain no rationale. My review found a browser compatibility risk in the second trial. The third proposal repeats the same character predicate and still allows an unanchored search to restart at successive spaces. Neither proves removal of the finding. No baseline or head suite, PR, or PR gate was reached. Stopped after three invocations and disabled source fixes for overnight use. The [overnight policy](overnight.md) was re-frozen after the schedule change.
 
 ## Fresh-clone retries
 

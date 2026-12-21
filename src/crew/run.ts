@@ -129,12 +129,15 @@ function observations(ctx: Context) {
   renameSync(file + '.tmp', file);
 }
 
-async function wait(ctx: Context, log: RunLog, observe: boolean) {
-  const clock = ctx.overnight!;
+async function wait(ctx: Context, log: RunLog, observe: boolean, paceUntil?: number) {
+  const until = paceUntil ?? ctx.overnight!.until;
+  const clock = ctx.overnight ?? { now: Date.now, until, intervalMs: until - Date.now(),
+    sleep: (ms: number) => new Promise<void>(resolve => globalThis.setTimeout(resolve, ms)) };
   ctx.lock.assertUnchanged();
-  const remaining = clock.until - clock.now();
+  const remaining = Math.min(until, clock.until) - clock.now();
   if (remaining <= 0) return;
-  log.append({ agent: 'system', itemId: null, stage: 'run', event: 'waiting' });
+  log.append({ agent: 'system', itemId: null, stage: 'run', event: 'waiting',
+    ...(paceUntil !== undefined && { reason: 'ITEM_PACING' }) });
   ctx.save();
   await clock.sleep(Math.min(clock.intervalMs, remaining));
   ctx.lock.assertUnchanged();
@@ -151,7 +154,7 @@ async function wait(ctx: Context, log: RunLog, observe: boolean) {
     ctx.state.base = head;
     delete ctx.state.baseline;
     delete ctx.state.baselineFlakyRetry;
-    if (!observe) delete ctx.state.queue;
+    if (!observe || paceUntil !== undefined) delete ctx.state.queue;
   }
   ctx.save();
 }
@@ -191,11 +194,14 @@ async function execute(options: Options, journal: Journal, log: RunLog) {
       await wait(ctx, log, true);
       continue;
     }
-    if (!state.active && state.queue && await git.base() !== state.base) {
-      state.base = await git.base();
-      delete state.baseline;
-      delete state.baselineFlakyRetry;
-      delete state.queue;
+    if (!state.active && state.queue) {
+      const head = await git.base();
+      if (head !== state.base) {
+        state.base = head;
+        delete state.baseline;
+        delete state.baselineFlakyRetry;
+        delete state.queue;
+      }
     }
     if (!state.queue) {
       state.queue = await discover(ctx);
@@ -213,6 +219,13 @@ async function execute(options: Options, journal: Journal, log: RunLog) {
       continue;
     }
     if (clock && !state.active && expired()) break;
+    if (!state.active && state.queue.length && lock.policy.min_minutes_between_items > 0 && state.lastItemStartedAt !== undefined) {
+      const readyAt = state.lastItemStartedAt + lock.policy.min_minutes_between_items * 60000;
+      if ((clock?.now() ?? Date.now()) < readyAt) {
+        await wait(ctx, log, !!clock, readyAt);
+        continue;
+      }
+    }
     if (state.checkpoint?.phase !== 'finished') {
       try {
         await orchestrate({ id: runId }, handlers(ctx, log), (checkpoint) => {

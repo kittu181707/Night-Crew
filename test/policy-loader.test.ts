@@ -32,6 +32,21 @@ test('Chunk 5: actual owner YAML is accepted without granting writes or baking i
   assert.throws(() => Object.defineProperty(owner.target, 'repo', { value: 'attacker/repo' }));
 });
 
+test('item pacing defaults to zero and accepts only integer minutes from zero through one day', () => {
+  assert.equal(parsePolicy(minimal).min_minutes_between_items, 0);
+  for (const trust_level of [0, 1, 2]) {
+    const data: Record<string, unknown> = { ...policyData(), trust_level };
+    delete data.min_minutes_between_items;
+    assert.equal(parsePolicy(stringify(data)).min_minutes_between_items, 0);
+    for (const value of [0, 1, 1440]) {
+      assert.equal(parsePolicy(stringify({ ...data, min_minutes_between_items: value })).min_minutes_between_items, value);
+    }
+    for (const value of [-1, 1441, 0.5, '1', null, true, NaN, Infinity, [], {}]) {
+      rejects(stringify({ ...data, min_minutes_between_items: value }));
+    }
+  }
+});
+
 test('Chunk 5: strict YAML rejects aliases, anchors, tags, duplicate keys, directives and multiple documents', () => {
   for (const text of [
     '', 'null', '[]', '42', 'target: {}', 'target: {repo: a/b, repo: c/d}',
@@ -65,8 +80,8 @@ test('Chunk 5: unknown keys fail at every policy level; write levels require exp
     for (const field of Object.keys(complete)) {
       const changed: Record<string, unknown> = structuredClone(complete);
       delete changed[field];
-      // Omitting trust_level intentionally reduces authority to zero.
-      if (field !== 'trust_level') rejects(stringify(changed));
+      // Omitting trust_level reduces authority; pacing remains optional at every level.
+      if (field !== 'trust_level' && field !== 'min_minutes_between_items') rejects(stringify(changed));
     }
     for (const section of ['target', 'schedule', 'limits', 'verifier', 'post_merge', 'classes']) {
       for (const field of Object.keys(data[section] as object)) {

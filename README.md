@@ -53,7 +53,7 @@ The first release targets fixes for SonarQube rules you explicitly allow and pat
 
 ## What can stop a merge?
 
-- **Scope.** An example policy allows 12 PRs and 8 merges per night, with at most 80 changed lines across 4 files per change. A policy change stops the run.
+- **Scope.** The overnight policy allows up to 20 PRs and 12 merges per night, with at most 80 changed lines across 4 files per change. A policy change stops the run.
 - **Verification.** The writer cannot approve its own work. A clean checkout must build, pass the full test suite and clear SonarQube without new issues. Missing results block the merge.
 - **Stale evidence.** Before merging, the crew saves a receipt that binds the diff summary, checks and verdict to the exact commit and policy hash. A changed head or base invalidates that approval.
 - **Repeated failure.** After three failed proposal attempts, the crew records what needs your decision and moves on.

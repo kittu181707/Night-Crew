@@ -36,6 +36,7 @@ export async function scout(ctx: Context, action: string) {
   const [item] = state.queue.splice(index, 1);
   if (!item) return;
   state.active = { receipt: { item, policyHash: ctx.lock.hash, base: state.base, started: new Date().toISOString(), attempts: [] } };
+  state.lastItemStartedAt = ctx.overnight?.now() ?? Date.now();
   ctx.save();
 }
 
