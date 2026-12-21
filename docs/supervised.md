@@ -23,3 +23,16 @@ The diagnostic parser recovered all three recorded YAML timing assertions (1181,
 [trial-merge-one](../runs/trial-merge-one) — supervised trial, not qualifying unattended evidence. The [separate policy](../policies/trials/trial-merge-one.yml) allowed one PR and one merge. Discovery selected `dep-4b2d2d6623f24820` on the same base as the source trials, a patch from 29.1.0 to 29.1.2 of `@rollup/plugin-commonjs`.
 
 Two Tirion proposal calls failed after 63,653 and 64,696 ms. The adapter records only a generic failure. The [trace](../runs/trial-merge-one/trace.jsonl) cannot distinguish a provider failure from a rejected response. On the next pass the Omega Fixer chose `defer`. Final disposition was `needs_human` with `AGENT_DEFERRED`. No patch was accepted, no branch or PR was published, and no suite, pinned-head merge, merged-tree check or post-merge analysis ran. No manual merge or replacement item followed.
+
+## Route probes
+
+`scripts/routes.js` used the completed Level 2 receipt as the Reporter input. Each route ran separately through `createModel` and the production Omega decision parser. Each had exactly one HTTP request with no cross-provider fallback. No quota or rate-limit error was returned.
+
+| Trial | Classification | Model | HTTP | End-to-end | Valid action |
+| --- | --- | --- | --- | --- | --- |
+| [trial-route-gemini](../runs/trial-route-gemini/result.json) | supervised trial, not qualifying unattended evidence | gemini-3.1-flash-lite | 200 | 2,378 ms | risk |
+| [trial-route-groq](../runs/trial-route-groq/result.json) | supervised trial, not qualifying unattended evidence | openai/gpt-oss-120b | 200 | 526 ms | risk |
+
+Gemini stays first and Groq second. The four fork trials used Groq alone for Omega. In order the three source traces recorded 2, 4 and 4 requests, and the dependency trace recorded 9. All 19 HTTP responses were 200. Tirion made four separate worker invocations, two of which failed. Its provider usage is separate from the Omega counts.
+
+The mean of 4.75 Omega requests per item would imply 95 requests at 20 starts. Repeating the dependency trial's nine requests at every start would use 180. These are scenarios, not limits. The trials constrained Scout to one choice. A larger queue can add a Scout call, and a successful proposal can add a merge decision. Retries and provider fallback can add more. No route probe establishes daily quota, token availability, price or sustained uptime.

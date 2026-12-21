@@ -1,0 +1,19 @@
+{
+  "kind": "supervised trial, not qualifying unattended evidence",
+  "runId": "trial-route-gemini",
+  "provider": "gemini",
+  "model": "gemini-3.1-flash-lite",
+  "at": "2026-12-21T13:23:50.629Z",
+  "receiptPath": "runs/trial-merge-one/dep-4b2d2d6623f24820-bf225cfc7947021900c3cc6b67af2bd0de716535.json",
+  "role": "reporter",
+  "allowed": [
+    "overview",
+    "risk",
+    "validation"
+  ],
+  "requests": 1,
+  "valid": true,
+  "status": 200,
+  "action": "risk",
+  "ms": 2378
+}
