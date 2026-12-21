@@ -26,6 +26,8 @@ test('rebuilds both historical runs and the measured run without touching raw ev
     assert.equal(read(root + '.jsonl'), log);
     assert.ok(result.indexOf('What went wrong') < result.indexOf('Merged changes'));
     assert.ok(!result.includes('<script'));
+    assert.ok(!result.includes('unsafe-inline') && !result.includes(' style='));
+    assert.match(read(join(dir,'nightcrew.css')), /duration-100/);
     if (run === 'level-one') assert.match(result, /Resume point · fix/);
     if (run === 'inventory-check') assert.match(result, /202<\/td><td>202/);
     const file = join(root, readdirSync(root).find((f) => f.startsWith('dep-') && f.endsWith('.json'))!);

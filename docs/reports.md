@@ -1,6 +1,6 @@
 # Morning Report
 
-Open a local copy of an index file in your browser. GitHub's file viewer displays the HTML source. Keep the adjacent receipts and the parent JSONL file together. No server, credentials, network or JavaScript are needed to read them. GitHub diff and check links require a connection.
+Open a local copy of an index file in your browser. GitHub's file viewer displays the HTML source. Keep the adjacent receipts and the parent JSONL file and nightcrew.css together. No server, credentials, network or JavaScript are needed to read them. GitHub diff and check links require a connection.
 
 | Run | Open after cloning | What the evidence covers |
 | --- | --- | --- |
@@ -10,7 +10,7 @@ Open a local copy of an index file in your browser. GitHub's file viewer display
 
 ## Rebuild from the local record
 
-After installing dependencies with `npm ci --ignore-scripts`, run `npm run build` and then `npm run report -- level-one-b`. Substitute another run ID to rebuild its report. The report command reads existing evidence and writes only HTML. The programmatic crew also renders at run completion.
+After installing dependencies with `npm ci --ignore-scripts`, run `npm run build` and then `npm run report -- level-one-b`. Substitute another run ID to rebuild its report. The report command reads existing evidence and writes only HTML and a shared local stylesheet. The programmatic crew also renders at run completion.
 
 - The report reads the run log, item receipts and optional run measurement receipt. A missing measurement stays unavailable. No totals are inferred from PR gates. The earlier trials predate repository snapshots.
 - The public runner samples unresolved project issues and all direct entries in npm outdated before and after processing. The npm count includes packages whose latest release is outside the installed version range. The scout separately considers changes to the version wanted by the manifest. Counts may change independently of the crew.

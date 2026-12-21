@@ -22,12 +22,13 @@ function row(r: Receipt, warn = false) {
 }
 
 function timeline(events: readonly RunEvent[]) {
+  const span = events.length ? Math.max(1, Date.parse(events.at(-1)!.timestamp) - Date.parse(events[0]!.timestamp)) : 1;
   const bars = events.map((e,i) => {
     const next = events[i + 1];
     const length = next ? Math.max(1, Date.parse(next.timestamp) - Date.parse(e.timestamp)) : 1;
     const label = esc(e.timestamp + ' · ' + e.stage + ' ' + e.event);
     const alert = ['failed','reverted','refused','resumed','needs_human'].includes(e.event);
-    return `<a href="#L${i+1}" style="flex:${length}" class="${alert ? 'alert' : ''}" title="${label}" aria-label="${label}"></a>`;
+    return `<a href="#L${i+1}" class="duration-${Math.min(100, Math.round(length * 100 / span))} ${alert ? 'alert' : ''}" title="${label}" aria-label="${label}"></a>`;
   }).join('');
   return `<div class="track">${bars}</div><small>${events.length} events · Amber marks exceptions and resumes. Minimum width keeps short stages visible.</small>
     <details><summary>Inspect the run log</summary><ol>${lines(events)}</ol></details>`;

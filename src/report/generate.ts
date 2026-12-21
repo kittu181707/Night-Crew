@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { Receipt } from '../crew/contracts.js';
 import { parseRunLog } from '../state/run-log.js';
 import { key, receiptPage } from '../receipts/view.js';
+import { stylesheet } from './page.js';
 import { render } from './render.js';
 
 const sha = z.string().regex(/^[a-f0-9]{40}$/);
@@ -43,6 +44,7 @@ export function generate(directory: string, run: string) {
     }
     receipts.push(r);
   }
+  save(join(directory, 'nightcrew.css'), stylesheet);
   receipts.sort((a,b) => a.started.localeCompare(b.started));
   for (const r of receipts) save(join(dir, key(r) + '.html'), receiptPage(r, events));
   const index = join(dir, 'index.html');

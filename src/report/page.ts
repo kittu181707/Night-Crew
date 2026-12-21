@@ -6,9 +6,20 @@ export function esc(value: unknown) {
 export function page(title: string, label: string, meta: string, content: string) {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'">
 <title>${esc(title)} · Night Crew</title>
-<style>
+<link rel="stylesheet" href="../nightcrew.css"></head><body><header><div>
+<svg viewBox="0 0 280 133" aria-hidden="true"><defs><linearGradient id="dawn" x2="0" y2="1"><stop stop-color="#ffd58c"/><stop offset="1" stop-color="#ec8261"/></linearGradient></defs>
+<path d="M65 100a75 75 0 0 1 150 0" fill="url(#dawn)"/><g fill="none" stroke="#86cabe"><path d="M0 101h280M35 109h210M78 117h125M113 125h55"/><path d="M45 19v20m-10-10h20m180 28v14m-7-7h14M195 5v12m-6-6h12"/></g></svg>
+<nav><b>✦ Night Crew</b> &nbsp; / &nbsp; ${esc(label)}</nav><h1>${esc(title)}</h1><p>${esc(meta)}</p></div></header>
+<main>${content}</main></body></html>`;
+}
+
+export function section(n: string, title: string, body: string) {
+  return `<section><h2><small>${n}</small>${title}</h2>${body || '<p class="muted">None recorded.</p>'}</section>`;
+}
+
+export const stylesheet = `
 *{box-sizing:border-box}body{margin:0;background:#f6f5ef;color:#17283b;font:16px/1.55 system-ui,sans-serif}
 main,header>div{max-width:1056px;margin:auto;padding:32px clamp(18px,5vw,48px)}
 header{background:#11223a;color:#f8f5e9}header>div{position:relative;overflow:hidden;padding-bottom:65px}
@@ -29,13 +40,7 @@ details{margin:16px 0}summary{cursor:pointer;color:#075f5b;font-weight:600}li{ma
 footer{margin:24px 0}code{display:block}article{background:white;border:1px solid #d7dfdb;border-radius:10px;padding:18px;margin:10px 0}
 @media(max-width:660px){svg{width:95px;top:10px;right:0}h1,header p{max-width:100%}nav{max-width:75%}.stats div{flex-basis:33%;padding:11px 4px}body{font-size:14px}}
 @media print{body,header{background:white;color:black}svg{display:none}nav,header p{color:black}section{break-inside:avoid}}
-</style></head><body><header><div>
-<svg viewBox="0 0 280 133" aria-hidden="true"><defs><linearGradient id="dawn" x2="0" y2="1"><stop stop-color="#ffd58c"/><stop offset="1" stop-color="#ec8261"/></linearGradient></defs>
-<path d="M65 100a75 75 0 0 1 150 0" fill="url(#dawn)"/><g fill="none" stroke="#86cabe"><path d="M0 101h280M35 109h210M78 117h125M113 125h55"/><path d="M45 19v20m-10-10h20m180 28v14m-7-7h14M195 5v12m-6-6h12"/></g></svg>
-<nav><b>✦ Night Crew</b> &nbsp; / &nbsp; ${esc(label)}</nav><h1>${esc(title)}</h1><p>${esc(meta)}</p></div></header>
-<main>${content}</main></body></html>`;
-}
 
-export function section(n: string, title: string, body: string) {
-  return `<section><h2><small>${n}</small>${title}</h2>${body || '<p class="muted">None recorded.</p>'}</section>`;
-}
+` + Array.from({ length: 101 }, (_, i) =>
+  `.track .duration-${i}{flex:${i}}
+`).join('');
