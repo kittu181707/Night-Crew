@@ -1,4 +1,4 @@
-# Owner policy only. No loader or enforcement is implemented yet.
+# Owner policy. The loader and deterministic checks enforce this configuration.
 # Keep Level 0 read-only until a future freeze explicitly authorizes a change.
 # The crew may read but never edit this file. Log its hash at run start
 # and abort if the hash changes mid-run.

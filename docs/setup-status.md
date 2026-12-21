@@ -17,7 +17,7 @@
 
 ## Development baseline
 
-- Added a private ESM project for Node 22.18 or newer with exact TypeScript and ESLint development versions and no runtime dependencies.
+- Added a private ESM project for Node 22.18 or newer with exact TypeScript and ESLint development versions and locked dependencies.
 - Added strict NodeNext compilation to `dist/src/` and `dist/test/`, recommended flat ESLint rules and built-in Node tests with 90% line and 85% branch coverage gates. The fixed-path build cleanup prevents stale compiled tests from running.
 - Added a local append-only JSONL writer and validator with fixed fields, writer-assigned UTC timestamps, bounded attempts, safe labels and rejected unknown fields. Tests cover reopen, separate runs, malformed tails, unsafe inputs and symlink destinations in temporary directories.
 - Added read-only, ten-minute GitHub Actions jobs on every push and pull request for Node 22.18.0 and 24.x. They install with `npm ci --ignore-scripts` and run `npm run check`.
@@ -29,7 +29,7 @@ A local interruption check on Windows ARM64 with Node 22.18.0 and 24.19.0 killed
 
 ## Target baseline
 
-The default-branch-only [Highlight.js fork](https://github.com/kittu181707/night-crew-highlightjs) is selected. See the [three read-only candidate evaluations](target-selection.md), [Level 0 owner policy](../nightcrew.yml) and [baseline evidence](../runs/baseline.json). The policy is read-only and its loader is planned for the next milestone. The public baseline is available without credentials.
+The default-branch-only [Highlight.js fork](https://github.com/kittu181707/night-crew-highlightjs) is selected. See the [three read-only candidate evaluations](target-selection.md), [Level 0 owner policy](../nightcrew.yml) and [baseline evidence](../runs/baseline.json). The [policy loader](policy.md) validates these settings and defaults to read-only access. The public baseline is available without credentials.
 
 ## Later milestones
 

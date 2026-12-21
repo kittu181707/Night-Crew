@@ -4,7 +4,7 @@ Night Crew is under development. Read the [README](README.md), [setup status](do
 
 ## Module layout
 
-The current baseline is `src/state/run-log.ts` with temporary-directory tests under `test/`, TypeScript and ESLint configuration, and a bounded GitHub Actions check. The remaining module boundaries below are planned.
+The current baseline includes `src/state/run-log.ts` and `src/policy/` with temporary-directory tests under `test/`, TypeScript and ESLint configuration, and a bounded GitHub Actions check. The remaining module boundaries below are planned.
 
 | Path | Responsibility |
 | --- | --- |
