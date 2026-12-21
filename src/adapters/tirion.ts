@@ -15,7 +15,9 @@ export const strategies = {
 function proposal(item: WorkItem, source: string) {
   if (item.class === 'sonar_fixes') {
     return { file: basename(item.path), input: source, accept: (text: string) => text,
-      task: 'Fix ' + item.rule + ' at line ' + item.line + ' without changing behavior or adding suppressions.' };
+      task: 'Fix ' + item.rule + ' at line ' + item.line + ' without changing behavior or adding suppressions. ' +
+        'Keep all unrelated lines byte-identical, including comments and spacing. Preserve the final newline. ' +
+        (item.rule === 'javascript:S8786' ? 'Address super-linear regex backtracking at the flagged expression. Preserve match boundaries, captures and accepted inputs. Preserve older JavaScript runtime support. Avoid lookbehind, arbitrary caps, moving the match boundary or changing the consumed text. Consider the surrounding grammar and how its rules interact.' : '') };
   }
   if (item.class !== 'dependency_bumps') throw new Error();
   // Give the model just the selected declaration. Never pass scripts or unrelated dependencies.

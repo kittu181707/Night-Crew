@@ -21,7 +21,7 @@ blocked_paths:
   - ".env*"
 classes:
   sonar_fixes:
-    enabled: true
+    enabled: false
     # Confirmed in the target's Cloud issues. Review eligibility is not approval.
     allowed_rules: ["javascript:S8786"]
     severities: [MINOR, MAJOR]

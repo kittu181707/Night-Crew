@@ -1,0 +1,11 @@
+{"agent":"system","itemId":null,"stage":"run","event":"started","policyHash":"d218b371e80cd15729c4057de60c85711d6dfd3ee0a9d7aab4d68f0a1f9494fa","timestamp":"2026-12-21T13:09:47.880Z","runId":"trial-sonar-one"}
+{"agent":"scout","itemId":null,"stage":"scout","event":"started","timestamp":"2026-12-21T13:09:50.107Z","runId":"trial-sonar-one"}
+{"agent":"scout","itemId":"sonar-088e055130cb0479","stage":"scout","event":"completed","timestamp":"2026-12-21T13:09:50.118Z","runId":"trial-sonar-one"}
+{"agent":"triage","itemId":"sonar-088e055130cb0479","stage":"triage","event":"started","timestamp":"2026-12-21T13:09:51.261Z","runId":"trial-sonar-one"}
+{"agent":"triage","itemId":"sonar-088e055130cb0479","stage":"triage","event":"needs_human","reason":"AGENT_DEFERRED","timestamp":"2026-12-21T13:09:51.268Z","runId":"trial-sonar-one"}
+{"agent":"fixer","itemId":"sonar-088e055130cb0479","stage":"fix","event":"skipped","timestamp":"2026-12-21T13:09:51.399Z","runId":"trial-sonar-one"}
+{"agent":"verifier","itemId":"sonar-088e055130cb0479","stage":"verify","event":"skipped","timestamp":"2026-12-21T13:09:51.445Z","runId":"trial-sonar-one"}
+{"agent":"merger","itemId":"sonar-088e055130cb0479","stage":"merge","event":"skipped","timestamp":"2026-12-21T13:09:51.460Z","runId":"trial-sonar-one"}
+{"agent":"reporter","itemId":"sonar-088e055130cb0479","stage":"report","event":"started","timestamp":"2026-12-21T13:09:52.106Z","runId":"trial-sonar-one"}
+{"agent":"reporter","itemId":"sonar-088e055130cb0479","stage":"report","event":"needs_human","reason":"AGENT_DEFERRED","timestamp":"2026-12-21T13:09:52.131Z","runId":"trial-sonar-one"}
+{"agent":"system","itemId":null,"stage":"run","event":"completed","timestamp":"2026-12-21T13:09:52.159Z","runId":"trial-sonar-one"}

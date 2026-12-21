@@ -1,0 +1,64 @@
+{
+  "item": {
+    "class": "sonar_fixes",
+    "id": "sonar-088e055130cb0479",
+    "path": "src/languages/brainfuck.js",
+    "line": 24,
+    "rule": "javascript:S8786",
+    "type": "CODE_SMELL",
+    "severity": "MAJOR"
+  },
+  "policyHash": "6757e598b1b7d39a7d1ee8f746bb97a7dc50f9446ff351d5b7d83704f7e99128",
+  "base": "bf225cfc7947021900c3cc6b67af2bd0de716535",
+  "started": "2026-12-21T13:12:29.547Z",
+  "attempts": [
+    {
+      "n": 1,
+      "strategy": "Make the smallest direct edit.",
+      "result": "AGENT_DEFERRED"
+    }
+  ],
+  "decisions": [
+    {
+      "role": "scout",
+      "action": "sonar-088e055130cb0479",
+      "source": "constraint",
+      "at": "2026-12-21T13:12:29.551Z"
+    },
+    {
+      "role": "triage",
+      "action": "proceed",
+      "source": "model",
+      "at": "2026-12-21T13:12:32.961Z"
+    },
+    {
+      "role": "fixer",
+      "action": "minimal",
+      "source": "model",
+      "at": "2026-12-21T13:12:35.928Z"
+    },
+    {
+      "role": "verifier",
+      "action": "defer",
+      "source": "model",
+      "at": "2026-12-21T13:13:43.142Z"
+    },
+    {
+      "role": "reporter",
+      "action": "risk",
+      "source": "model",
+      "at": "2026-12-21T13:13:43.928Z"
+    }
+  ],
+  "author": {
+    "id": "fixer",
+    "role": "fixer"
+  },
+  "verifier": {
+    "id": "verifier",
+    "role": "verifier"
+  },
+  "reason": "AGENT_DEFERRED",
+  "verdict": "needs_human",
+  "ended": "2026-12-21T13:13:43.934Z"
+}

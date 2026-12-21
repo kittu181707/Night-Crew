@@ -1,0 +1,7 @@
+{"at":"2026-12-21T13:12:27.268Z","runId":"trial-sonar-three","itemId":"sonar-088e055130cb0479","level":1,"policyHash":"6757e598b1b7d39a7d1ee8f746bb97a7dc50f9446ff351d5b7d83704f7e99128","maxItems":1,"kind":"supervised trial, not qualifying unattended evidence"}
+{"at":"2026-12-21T13:12:32.949Z","event":"model","model":"openai/gpt-oss-120b","status":200,"ms":889}
+{"at":"2026-12-21T13:12:35.921Z","event":"model","model":"openai/gpt-oss-120b","status":200,"ms":372}
+{"at":"2026-12-21T13:12:36.929Z","event":"tirion_started","item":{"class":"sonar_fixes","id":"sonar-088e055130cb0479","path":"src/languages/brainfuck.js","line":24,"rule":"javascript:S8786","type":"CODE_SMELL","severity":"MAJOR"},"attempt":1}
+{"at":"2026-12-21T13:13:42.382Z","event":"tirion_completed","attempt":1,"ms":65453}
+{"at":"2026-12-21T13:13:43.136Z","event":"model","model":"openai/gpt-oss-120b","status":200,"ms":663}
+{"at":"2026-12-21T13:13:43.922Z","event":"model","model":"openai/gpt-oss-120b","status":200,"ms":652}

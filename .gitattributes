@@ -1,3 +1,5 @@
 *.jsonl text eol=lf
 /runs/level-one-policy.txt -text whitespace=cr-at-eol
 /policies/overnight/nightcrew.yml text eol=lf
+/policies/trials/*.yml text eol=lf
+/runs/**/*.patch -text whitespace=-blank-at-eol

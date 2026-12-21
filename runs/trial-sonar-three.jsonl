@@ -1,0 +1,13 @@
+{"agent":"system","itemId":null,"stage":"run","event":"started","policyHash":"6757e598b1b7d39a7d1ee8f746bb97a7dc50f9446ff351d5b7d83704f7e99128","timestamp":"2026-12-21T13:12:27.304Z","runId":"trial-sonar-three"}
+{"agent":"scout","itemId":null,"stage":"scout","event":"started","timestamp":"2026-12-21T13:12:29.546Z","runId":"trial-sonar-three"}
+{"agent":"scout","itemId":"sonar-088e055130cb0479","stage":"scout","event":"completed","timestamp":"2026-12-21T13:12:29.556Z","runId":"trial-sonar-three"}
+{"agent":"triage","itemId":"sonar-088e055130cb0479","stage":"triage","event":"started","timestamp":"2026-12-21T13:12:32.959Z","runId":"trial-sonar-three"}
+{"agent":"triage","itemId":"sonar-088e055130cb0479","stage":"triage","event":"completed","timestamp":"2026-12-21T13:12:35.528Z","runId":"trial-sonar-three"}
+{"agent":"fixer","itemId":"sonar-088e055130cb0479","stage":"fix","event":"started","timestamp":"2026-12-21T13:12:35.927Z","runId":"trial-sonar-three"}
+{"agent":"fixer","itemId":"sonar-088e055130cb0479","stage":"fix","event":"completed","attempt":1,"timestamp":"2026-12-21T13:13:42.386Z","runId":"trial-sonar-three"}
+{"agent":"verifier","itemId":"sonar-088e055130cb0479","stage":"verify","event":"started","timestamp":"2026-12-21T13:13:43.141Z","runId":"trial-sonar-three"}
+{"agent":"verifier","itemId":"sonar-088e055130cb0479","stage":"verify","event":"needs_human","attempt":1,"reason":"AGENT_DEFERRED","timestamp":"2026-12-21T13:13:43.149Z","runId":"trial-sonar-three"}
+{"agent":"merger","itemId":"sonar-088e055130cb0479","stage":"merge","event":"skipped","timestamp":"2026-12-21T13:13:43.221Z","runId":"trial-sonar-three"}
+{"agent":"reporter","itemId":"sonar-088e055130cb0479","stage":"report","event":"started","timestamp":"2026-12-21T13:13:43.927Z","runId":"trial-sonar-three"}
+{"agent":"reporter","itemId":"sonar-088e055130cb0479","stage":"report","event":"needs_human","attempt":1,"reason":"AGENT_DEFERRED","timestamp":"2026-12-21T13:13:43.941Z","runId":"trial-sonar-three"}
+{"agent":"system","itemId":null,"stage":"run","event":"completed","timestamp":"2026-12-21T13:13:44.032Z","runId":"trial-sonar-three"}

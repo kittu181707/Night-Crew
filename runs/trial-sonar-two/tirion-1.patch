@@ -1,0 +1,15 @@
+Index: src/languages/brainfuck.js
+===================================================================
+--- src/languages/brainfuck.js
++++ src/languages/brainfuck.js
+@@ -20,9 +20,9 @@
+         /[\[\]\.,\+\-<> \r\n]/,
+         {
+           contains: [
+             {
+-              match: /[ ]+[^\[\]\.,\+\-<> \r\n]/,
++              match: /(?<! )[ ]+[^\[\]\.,\+\-<> \r\n]/,
+               relevance: 0
+             }
+           ],
+           returnEnd: true,

@@ -87,13 +87,19 @@ export async function turn(ctx: Context, role: Role): Promise<Turn> {
 
   if (r.verdict) return skip;
   if (role === 'triage') {
+    const eligible = triage(ctx.lock.policy, r.item).ok;
+    const { item } = r;
+    const excerpt = eligible && level && item.class === 'sonar_fixes'
+      ? (await ctx.services.git.file(r.base, item.path)).split(/\r?\n/)
+          .slice(Math.max(0, item.line - 3), item.line + 2).map(line => line.slice(0, 220))
+      : undefined;
     return {
-      instructions: 'Assess risk independently. Proceed to policy checks for safe routine maintenance. Defer uncertain changes.',
+      instructions: 'Assess whether a scoped maintenance proposal can safely be requested. Severity describes the existing finding. Proceed permits policy checks and a proposal only. The verifier separately checks the diff, clean builds, tests and Sonar. Defer when scope or behavior is uncertain.',
       choices: ['proceed', 'defer'] as const,
       evidence: {
         item: r.item,
         level,
-        eligible: triage(ctx.lock.policy, r.item).ok,
+        eligible, excerpt, limits: ctx.lock.policy.limits,
       },
     };
   }
@@ -119,6 +125,8 @@ export async function turn(ctx: Context, role: Role): Promise<Turn> {
       .filter(f => f.path !== 'package-lock.json')
       .map(f => ({
         path: f.path,
+        context: r.item.class === 'sonar_fixes' ? (f.before ?? '').split(/\r?\n/)
+          .slice(Math.max(0, r.item.line - 9), r.item.line + 8).map(line => line.slice(0, 200)) : undefined,
         edits: diffLines(f.before ?? '', f.after ?? '', {
           maxEditLength: ctx.lock.policy.limits.max_diff_lines,
         })
@@ -131,11 +139,11 @@ export async function turn(ctx: Context, role: Role): Promise<Turn> {
       }));
     return {
       instructions:
-        'Independently review diff and defer risky changes.',
+        'Review the diff against the item and surrounding source. Defer risky changes, including regressions in compatibility, behavior or scope. Verify sends a proposal through independent diff, fresh-clone test and Sonar checks. It cannot grant merge approval.',
       choices: ['verify', 'defer'] as const,
       evidence: {
         item: r.item,
-        changes,
+        level, changes,
       },
     };
   }
