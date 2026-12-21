@@ -1,0 +1,10 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+
+# Installed dependencies and local tool state
+node_modules/
+.omega/
+.tirion/
+.scannerwork/
