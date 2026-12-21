@@ -46,16 +46,21 @@ node hello.js
 | Gemini | Model listing returned HTTP 200 and included `gemini-3.1-flash-lite`. |
 | Groq | Model listing returned HTTP 200 and included `openai/gpt-oss-120b` and `qwen/qwen3.8-27b`. |
 | Omega provider discovery | Separate noninteractive `omega setup --provider google` and `omega setup --provider groq` checks exited 0. Each received only its corresponding model credential. |
-| SonarQube Cloud | The [public main branch](https://sonarcloud.io/summary/overall?id=kittu181707_Night-Crew) was analyzed with 0 lines of code and gate status `NONE` (Not computed) on the setup skeleton. |
+| SonarQube Cloud | The [public main branch](https://sonarcloud.io/summary/overall?id=kittu181707_Night-Crew) initially had no computed gate. Analysis of setup commit `6890769` later returned `OK`. GitHub showed SonarCloud Code Analysis as successful. |
+| Sonar API | A local credential passed authentication. Authenticated requests returned HTTP 200 for the current user, project, issues and quality gate. |
 
-Model listing checks authentication. No Gemini or Groq generation, fallback, rate-limit or six-hour workload test was run. The SonarQube gate still needs to pass on real code.
+**Fallback test.** Omega's `withModelFallbacks` wrapped two `ChatCompletionsCompatibleProvider` instances in a scratch check. The primary transport returned a simulated HTTP 429 before any Gemini request left the machine. Omega switched once to Groq. A single live `openai/gpt-oss-120b` request returned HTTP 200 and the requested word `READY`. No repository data was sent. Gemini generation, sustained capacity and real quota exhaustion were outside this test.
+
+The successful gate covers only the setup skeleton. It must be checked again after implementing the product.
 
 ## Omega setup and platform caveat
 
 - `npm i -g @future-agi/omega --ignore-scripts --no-fund --no-audit` installed the CLI.
 - `omega setup` exited 0 without a TTY. It detected the presence of `OPENAI_API_KEY` and named `gpt-4o`. This was discovery only. No key was displayed, entered or validated against a live provider.
 - `omega init my-night-shift` exited 0 and created 25 files in a scratch folder using the echo model. The template has an approval step, so it cannot serve as an unattended run as generated.
-- The starter reported that Windows cannot isolate shell networking locally and Docker did not answer. Keep shell execution disabled in that starter until an isolated runtime has been verified. No application-control block occurred in these tests.
+- The starter reported that Windows cannot isolate shell networking locally and Docker did not answer. The first starter was left untouched. No application-control block occurred.
+- After starting Docker Desktop, `omega init isolated-check --sandbox docker` reported a ready sandbox. The generated starter used full networking by default. The scratch configuration was changed to `none` and passed `omega validate --spec omega.agent.json`.
+- Built the reviewed `omega-agent-sandbox:latest` image and ran a probe using Omega’s `DockerSandbox` with networking disabled and environment inheritance off. Node 22.24.0 ran as UID 1000 with only the loopback interface. The probe rejected inherited key or token variables and exited 0.
 
 ## Kill and resume
 
@@ -83,7 +88,7 @@ The recipe's event handler writes a temporary file and renames it to `checkpoint
 
 ## Other cookbook checks
 
-- [Recipe 41](https://github.com/future-agi/omega/tree/76cf07dcc8e7d4f84b9d1e8d073574a351e07bdf/examples/cookbook/41-nightly-scheduled-agent) was reviewed. Its scheduler persists the last successful due time in `nightly.schedule.json` and uses `.omega/runs.sqlite` for the queue. No scheduled task was installed.
-- [Recipe 52](https://github.com/future-agi/omega/tree/76cf07dcc8e7d4f84b9d1e8d073574a351e07bdf/examples/cookbook/52-supervise-cli-subagents) was reviewed. Its `reviewOnce` library example ran the bundled stand-in reviewer successfully with exit 0. This only verifies a supervised Node worker. Omega-to-Tirion delegation and isolated shell networking remain unverified.
+- [Recipe 41](https://github.com/future-agi/omega/tree/76cf07dcc8e7d4f84b9d1e8d073574a351e07bdf/examples/cookbook/41-nightly-scheduled-agent) was run with its simulated clock and echo model. The scratch copy pointed to the published CLI launcher. Each simulated night ran once and a repeated queue request was suppressed. The first run ended with a Windows `EPERM` while cleaning up the temporary folder. A rerun using an explicit scratch directory passed the scheduling assertions and exited 0. Its scheduler persists the last successful due time in `nightly.schedule.json` and uses `.omega/runs.sqlite` for the queue. No scheduled task was installed.
+- [Recipe 52](https://github.com/future-agi/omega/tree/76cf07dcc8e7d4f84b9d1e8d073574a351e07bdf/examples/cookbook/52-supervise-cli-subagents) was reviewed. Its `reviewOnce` library example ran the bundled stand-in reviewer successfully with exit 0. A second test used a real Tirion profile with `--prompt -`, JSON output and refusal on approval requests. Omega recorded five events and exit 0. The scratch script matched the expected one-line source and printed `omega-ok` when executed. This trusted local worker test was separate from the offline Docker probe.
 
-See [setup status](setup-status.md) for the remaining owner actions.
+See [setup status](setup-status.md) for reproduction steps and later milestones.

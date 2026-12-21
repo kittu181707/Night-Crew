@@ -2,24 +2,30 @@
 
 **21 December 2026** · [Measured results](smoke-test.md) · [Event rules](https://www.wemakedevs.org/hackathons/nightshift/rules)
 
-The repository contains setup files only. The six-hour unattended run and the product recovery demonstration are separate milestones.
+**The development environment is ready.** This checkout contains setup files only. No overnight maintenance run has started.
 
-| Status | Check | Next action |
+| Status | Check | Observed result |
 | --- | --- | --- |
-| Done | Windows ARM64, Node, npm and GitHub CLI | Use the tested PowerShell environment. |
-| Done | Tirion and ChatGPT OAuth | Headless creation, execution and both negative tests passed. Test delegation from Omega during integration. |
-| Done | Omega CLI, scratch init and provider discovery | Both providers accepted model-list requests. Confirm quotas and test generation and fallback before unattended operation. |
-| Done | Recipes 39, 41 and 52 | Two kill-and-resume checks passed. Scheduling was reviewed and the stand-in CLI reviewer ran. Keep these separate from product evidence. |
-| Failed | Generated starter's isolated shell | Docker was unavailable and Windows could not isolate shell networking locally. Verify an isolated runtime before running untrusted code. |
-| Done | Public repository and SonarQube Cloud import | Automatic analysis ran. The gate is still uncomputed on the code-free skeleton. Check again after the first substantive code push. |
-| Done | Registration and optional Omega star | Confirmed by the owner. |
-| Blocked on owner | SonarQube API token | Generate a token under **My Account → Security** and save it only in local `SONAR_TOKEN`. [Token instructions](https://docs.sonarsource.com/sonarqube-cloud/managing-your-account/managing-tokens). |
-| Blocked on owner | GitHub token for the maintenance fork | Wait until the fork exists. Create a short-lived [fine-grained token](https://github.com/settings/personal-access-tokens/new) restricted to that fork with Contents and Pull requests read/write. Save it only in local `GITHUB_TOKEN`. |
+| Done | Windows ARM64, Node, npm and GitHub CLI | Native tools work. The signed-in GitHub account can push to this repository. |
+| Done | Tirion and ChatGPT OAuth | Headless creation, execution and both negative tests passed. Omega also supervised a successful Tirion edit in scratch space. |
+| Done | Omega and provider credentials | Gemini and Groq accepted model-list requests. Omega detected both credentials independently. Gemini generation was deliberately skipped. |
+| Done | Fallback routing | A simulated primary rate limit led to one live Groq response. |
+| Done | Omega cookbooks 39, 41 and 52 | Crash recovery, simulated scheduling and command-line delegation passed. |
+| Done | Docker isolation | Omega ran a non-root container with no external network and no inherited provider keys. |
+| Done | SonarQube Cloud | The API confirmed authentication, the project identity and access to issues and gate status. GitHub reported a successful analysis for setup commit `6890769`. |
+| Done | Event registration and Omega star | Confirmed by the owner. |
+
+## Later milestones
+
+- During development, recheck the gate on substantive code. The setup-only pass does not establish hackathon eligibility. Keep the event's gate unchanged.
+- Once the maintenance fork exists, create a short-lived [fine-grained GitHub token](https://github.com/settings/personal-access-tokens/new) limited to that fork with Contents and Pull requests read/write. Keep `GITHUB_TOKEN` blank until then. The development account's credentials must stay out of unattended workers.
+- Measure actual provider usage and available quota before the overnight run. Keep the six-hour evidence, product recovery demonstration and rollback test separate from these setup checks.
 
 ## Local setup on another machine
 
-1. Copy `.env.example` to `.env` in the repository root. Set the project key to `kittu181707_Night-Crew`. Keep tokens out of source control and chat.
+1. Copy `.env.example` to `.env` in the repository root. Set the project key to `kittu181707_Night-Crew`. Generate the local Sonar token under [My Account → Security](https://sonarcloud.io/account/security). Keep tokens out of source control and chat.
 2. Install [Tirion](https://www.tirioncode.com/docs/quickstart/). Open a new terminal and run `tirion auth login --setup`. Choose OpenAI and ChatGPT sign-in. Verify with `tirion auth status chatgpt`.
 3. Install the Omega CLI from the published scope with `npm install -g @future-agi/omega@1.8.3 --ignore-scripts`. Use a separate scratch directory for `omega init my-night-shift`.
 4. Pass only the matching environment variable to each provider check from the ignored file. Gemini uses `GEMINI_API_KEY` and Groq uses `GROQ_API_KEY`. An environment file by itself does not export variables to child processes.
-5. Keep the default quality gate intact. Add the open-source license and problem-first README before submission.
+5. For isolated shell checks, start Docker Desktop, initialize a separate starter with `omega init isolated-check --sandbox docker`, review its generated Dockerfile and build the image as instructed by Omega. Set the sandbox network to `none` for offline checks.
+6. Keep the default quality gate intact. Add the open-source license and problem-first README before submission.
