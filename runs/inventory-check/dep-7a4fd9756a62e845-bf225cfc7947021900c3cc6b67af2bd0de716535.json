@@ -1,0 +1,15 @@
+{
+  "item": {
+    "class": "dependency_bumps",
+    "name": "ansis",
+    "current": "4.5.0",
+    "wanted": "4.6.0",
+    "id": "dep-7a4fd9756a62e845"
+  },
+  "policyHash": "bcbfacc858ecbfabd7bd274b151c1c5921413715c7b40a25372838f735e9ab84",
+  "base": "bf225cfc7947021900c3cc6b67af2bd0de716535",
+  "started": "2026-12-21T08:54:12.362Z",
+  "attempts": [],
+  "verdict": "read_only",
+  "ended": "2026-12-21T08:54:13.171Z"
+}

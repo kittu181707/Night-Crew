@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { TestCounts } from '../policy/check.js';
 import { run, type Run } from './process.js';
-import { parseOutdated } from './audit.js';
+import { inspectOutdated } from './audit.js';
 
 const image = 'node:24-bookworm';
 const npmFlags = ['--ignore-scripts', '--no-fund', '--no-audit', '--fetch-retries=1'];
@@ -46,11 +46,15 @@ export class Sandbox {
   }
 
   async audit(manifest: string, lock: string) {
+    return (await this.inventory(manifest, lock)).workItems;
+  }
+
+  async inventory(manifest: string, lock: string) {
     return this.isolated(async (call) => {
       await call(['node', '-e', writeManifests], false, JSON.stringify([manifest, lock]));
       await call(['npm', 'ci', ...npmFlags], true);
       const result = await call(['npm', 'outdated', '--json', '--depth=0', '--fetch-retries=1', '--ignore-scripts'], true, '', true);
-      return parseOutdated(result.code, result.stdout);
+      return inspectOutdated(result.code, result.stdout);
     });
   }
 

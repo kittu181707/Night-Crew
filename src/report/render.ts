@@ -1,0 +1,67 @@
+import type { Measurement, Receipt } from '../crew/contracts.js';
+import type { RunEvent } from '../state/run-log.js';
+import { decision, key, lines, name } from '../receipts/view.js';
+import { esc, page, section } from './page.js';
+import { summarize } from './summary.js';
+
+export interface Measurements { before: Measurement; after: Measurement }
+
+function inventory(m?: Measurements) {
+  const row = (label: string, field: 'sonar' | 'outdated') =>
+    `<tr><th>${label}</th><td>${esc(m?.before[field])}</td><td>${esc(m?.after[field])}</td></tr>`;
+  return `<table><tr><th>Repository</th><th>Before</th><th>After</th></tr>
+    ${row('Open SonarQube issues','sonar')}${row('Outdated direct dependencies','outdated')}</table>` +
+    (m ? `<small>${esc(m.before.at)} → ${esc(m.after.at)}</small><code>${esc(m.before.sha)} → ${esc(m.after.sha)}</code>`
+      : '<p class="muted">This run did not capture repository totals.</p>');
+}
+
+function row(r: Receipt, warn = false) {
+  const status = r.ended ? r.verdict?.replaceAll('_',' ') : 'in progress';
+  return `<div class="row"><div><a href="${esc(key(r))}.html">${esc(name(r))} →</a><p>${esc(decision(r))}</p></div>
+    <span class="tag ${warn ? 'warn' : ''}">${esc(status)}</span></div>`;
+}
+
+function timeline(events: readonly RunEvent[]) {
+  const bars = events.map((e,i) => {
+    const next = events[i + 1];
+    const length = next ? Math.max(1, Date.parse(next.timestamp) - Date.parse(e.timestamp)) : 1;
+    const label = esc(e.timestamp + ' · ' + e.stage + ' ' + e.event);
+    const alert = ['failed','reverted','refused','resumed','needs_human'].includes(e.event);
+    return `<a href="#L${i+1}" style="flex:${length}" class="${alert ? 'alert' : ''}" title="${label}" aria-label="${label}"></a>`;
+  }).join('');
+  return `<div class="track">${bars}</div><small>${events.length} events · Amber marks exceptions and resumes. Minimum width keeps short stages visible.</small>
+    <details><summary>Inspect the run log</summary><ol>${lines(events)}</ol></details>`;
+}
+
+function duration(ms?: number) {
+  if (ms === undefined || ms < 0) return 'Duration unavailable';
+  const seconds = Math.floor(ms / 1000);
+  return Math.floor(seconds / 3600) + 'h ' + Math.floor(seconds / 60) % 60 + 'm ' + seconds % 60 + 's';
+}
+
+export function render(runId: string, receipts: Receipt[], events: RunEvent[], measurements?: Measurements) {
+  const s = summarize(receipts, events);
+  const stats = { Seen: s.seen, Merged: s.merged, Waiting: s.waiting, Refused: s.refused, Failed: s.failed, Reverted: s.reverted };
+  const totals = Object.entries(stats).map(([label,n]) => `<div><b>${n}</b>${label}</div>`).join('');
+  const group = (...states: string[]) => receipts.filter((r) => r.ended && states.includes(r.verdict ?? ''));
+  const trouble = group('refused','failed','reverted','needs_human').map((r) => row(r,true)).join('');
+  const resumes = s.resumes.map(({ previous, next, timestamp, line }) => {
+    const receipt = receipts.find((r) => r.item.id === previous?.itemId);
+    return `<article><b>Resumed · line ${line}</b> · ${esc(timestamp)}
+      <p>Last event · ${esc(previous?.stage)} ${esc(previous?.event)} at ${esc(previous?.timestamp)}</p>
+      <p>Resume point · ${esc(next?.stage)} · ${esc(next?.itemId)}</p>${receipt ? row(receipt) : ''}</article>`;
+  }).join('');
+  const pending = receipts.filter((r) => !r.ended).map((r) => row(r,true)).join('');
+  const interrupted = s.end ? '' : '<article>Run incomplete. No completion event was logged. The exact stop time is unknown.</article>';
+  const read = group('read_only').map((r) => row(r)).join('');
+  const extra = read ? `<details><summary>${s.readOnly} read-only findings</summary>${read}</details>` : '';
+  const meta = (s.start ?? 'Start unavailable') + ' — ' + (s.end ?? 'Incomplete') + ' · ' + duration(s.durationMs);
+  return page('Morning Report', runId, meta,
+    `<div class="stats">${totals}</div>${s.unfinished ? '<p>Unfinished items · ' + s.unfinished + '</p>' : ''}` +
+    section('01','What went wrong',interrupted + trouble + pending + resumes) +
+    section('02','Merged changes',group('merged').map((r) => row(r)).join('')) +
+    section('03','Waiting for you',group('pr_open','needs_human').map((r) => row(r)).join('')) +
+    section('04','Before and after',inventory(measurements) + extra) +
+    section('05','Timeline',timeline(events)) +
+    `<footer><a href="../${esc(runId)}.jsonl">Original run log ↗</a> · All times UTC</footer>`);
+}

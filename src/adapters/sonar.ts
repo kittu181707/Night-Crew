@@ -24,6 +24,10 @@ export class Sonar {
     return '/api/issues/search?' + new URLSearchParams({ componentKeys: this.project, resolved: 'false', ...params });
   }
 
+  async total() {
+    return (await this.request(this.issues({ ps: '1' }), z.object({ paging }))).paging.total;
+  }
+
   async scout(): Promise<WorkItem[]> {
     const items: WorkItem[] = [];
     const seen = new Set<string>();

@@ -1,5 +1,6 @@
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { generate } from '../report/generate.js';
 import { Journal } from '../state/journal.js';
 import { openRunLog, type RunLog, type RunEventInput } from '../state/run-log.js';
 import { merge } from './merge.js';
@@ -110,6 +111,8 @@ async function execute(options: Options, journal: Journal, log: RunLog) {
   log.append({ ...run, policyHash: lock.hash, event: previous ? 'resumed' : 'started' });
   const state: State = previous ?? { base: await git.base(), receipts: [], usage: { prs: 0, merges: 0 } };
   const ctx: Context = { ...options, state, save: () => journal.save(state), record: (r) => record(options, r) };
+  const measure = options.services.measure;
+  if (measure) state.before ??= await measure(state.base);
   ctx.save();
   while (state.active || !state.queue || state.queue.length) {
     if (!state.active && state.queue && await git.base() !== state.base) {
@@ -129,6 +132,13 @@ async function execute(options: Options, journal: Journal, log: RunLog) {
     advance(ctx);
   }
   lock.assertUnchanged();
+  if (measure) {
+    state.after ??= await measure(await git.base());
+    const dir = join(options.directory, runId);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'measurements.json'), JSON.stringify({ runId, before: state.before, after: state.after }, null, 2) + '\n', { flush: true });
+  }
+  lock.assertUnchanged();
   log.append({ ...run, event: 'completed' });
   state.finished = true;
   ctx.save();
@@ -140,7 +150,11 @@ export async function runCrew(options: Options): Promise<Receipt[]> {
   const journal = new Journal(directory, runId, lock.hash);
   try {
     const log = openRunLog(directory, runId);
-    try { return await execute(options, journal, log); }
+    try {
+      const receipts = await execute(options, journal, log);
+      generate(directory, runId);
+      return receipts;
+    }
     finally { log.close(); }
   } finally { journal.close(); }
 }

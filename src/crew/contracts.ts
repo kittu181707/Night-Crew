@@ -6,7 +6,14 @@ import type { Sandbox } from '../adapters/sandbox.js';
 import type { AgentIdentity, FileChange, GateEvidence, Reason, TestCounts, WorkItem } from '../policy/check.js';
 import type { LockedPolicy } from '../policy/loader.js';
 
+export interface Measurement {
+  sha: string;
+  at: string;
+  sonar: number | null;
+  outdated: number | null;
+}
 export interface Services {
+  measure?(sha: string): Promise<Measurement>;
   git: Pick<GitHub, 'base' | 'head' | 'file' | 'find' | 'prepare' | 'publish' | 'diff' | 'open' | 'merge' | 'revert' | 'matches'>;
   sonar: Pick<Sonar, 'scout' | 'gate'>;
   docker: Pick<Sandbox, 'audit' | 'refresh' | 'test'>;
@@ -51,6 +58,8 @@ export interface Job {
 export interface State {
   base: string;
   queue?: WorkItem[];
+  before?: Measurement;
+  after?: Measurement;
   baseline?: TestCounts;
   active?: Job;
   receipts: Receipt[];

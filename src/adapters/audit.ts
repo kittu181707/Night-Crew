@@ -3,6 +3,10 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 
 export function parseOutdated(code: number, stdout: string): WorkItem[] {
+  return inspectOutdated(code, stdout).workItems;
+}
+
+export function inspectOutdated(code: number, stdout: string) {
   // npm outdated exits with 0 (no outdated) or 1 (outdated found)
   if (code !== 0 && code !== 1) {
     throw new Error('Unexpected exit code from npm outdated');
@@ -42,5 +46,5 @@ export function parseOutdated(code: number, stdout: string): WorkItem[] {
     }
   }
 
-  return workItems;
+  return { workItems, total: Object.keys(data).length };
 }
