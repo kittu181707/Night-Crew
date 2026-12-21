@@ -1,0 +1,19 @@
+{
+  "item": {
+    "class": "dependency_bumps",
+    "name": "typescript",
+    "current": "5.7.2",
+    "wanted": "5.9.3",
+    "id": "dep-8014507cc4e63f82"
+  },
+  "base": "bf225cfc7947021900c3cc6b67af2bd0de716535",
+  "policyHash": "b7e5ffbcb3528c8467bc3c4c74ff658647d74a1a68b052b3cca9e40501904ea4",
+  "started": "2026-12-21T09:38:05.898Z",
+  "attempts": [],
+  "verifier": {
+    "id": "local-policy-verifier",
+    "role": "verifier"
+  },
+  "verdict": "read_only",
+  "ended": "2026-12-21T09:38:08.164Z"
+}

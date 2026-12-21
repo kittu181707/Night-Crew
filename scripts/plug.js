@@ -1,6 +1,7 @@
 import { URL } from 'node:url';
 import assert from 'node:assert/strict';
-import { fork, spawnSync } from 'node:child_process';
+import { parsePolicy } from '../dist/src/policy/loader.js';
+import { fork } from 'node:child_process';
 import { once } from 'node:events';
 import { randomBytes } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -12,11 +13,16 @@ import { parseRunLog } from '../dist/src/state/run-log.js';
 const example = parseEnv(readFileSync(new URL('../.env.example', import.meta.url), 'utf8'));
 const repo = process.argv[2] || example.DEMO_REPO;
 const runId = 'plug-' + randomBytes(8).toString('hex');
-const args = [repo, runId];
+parsePolicy(JSON.stringify({ target: { repo } }));
 const directory = join('runs', runId);
 const log = () => readFileSync(directory + '.jsonl', 'utf8');
 const command = 'scripts/review.js';
-const child = fork(command, args, { windowsHide: true, timeout: 900000 });
+function start(interrupt) {
+  const job = fork(command, [], { windowsHide: true, timeout: 900000 });
+  job.send({ repo, runId, interrupt });
+  return job;
+}
+const child = start(true);
 let interrupted;
 child.once('message', ({ stage, itemId }) => {
   if (stage !== 'verify') return;
@@ -28,11 +34,11 @@ const [code] = await once(child, 'exit');
 assert.ok(interrupted && code !== 0, 'No interruption observed. Check Docker and choose a repository with outdated npm packages.');
 const before = log();
 assert.equal(parseRunLog(before).at(-1)?.stage, 'verify');
-function restart() {
-  const result = spawnSync(process.execPath, [command, ...args], { stdio: 'inherit', windowsHide: true, timeout: 900000 });
-  assert.equal(result.status, 0, 'Review failed during restart');
+async function restart() {
+  const [status] = await once(start(false), 'exit');
+  assert.equal(status, 0, 'Review failed during restart');
 }
-restart();
+await restart();
 const after = log();
 assert.ok(after.startsWith(before));
 const events = parseRunLog(after);
@@ -51,7 +57,7 @@ for (const receipt of saved) {
   const data = JSON.parse(receipt);
   assert.ok(!data.pr && !data.merged && !data.head && data.attempts.length === 0);
 }
-restart();
+await restart();
 assert.equal(log(), after);
 assert.deepEqual(receipts(), saved);
 process.stdout.write('Verified process termination, verifier resume and an unchanged second restart. Level 0 only.\n');

@@ -4,6 +4,7 @@ Open a local copy of an index file in your browser. GitHub's file viewer display
 
 | Run | Open after cloning | What the evidence covers |
 | --- | --- | --- |
+| Process kill test | [plug-74e13a6c54e76826](../runs/plug-74e13a6c54e76826/index.html) | The local Level 0 verifier was terminated mid-item. The restart reused the queue and completed nine dependency reviews. A second restart left the log and receipts unchanged. No model or publication was involved. |
 | Omega selection | [omega-review](../runs/omega-review/index.html) | Live Level 0 review through Groq. The supervisor limited the item count and supplied no package names. See each receipt for model choices and the log for skipped stages. |
 | Two fork PRs | [level-one-b](../runs/level-one-b/index.html) | Review both upgrades, see the exact tested revisions and compare before and after test counts. |
 | Interrupted trial | [level-one](../runs/level-one/index.html) | A restart, three failed attempts on one item and an unfinished second item. The log does not establish the exact interruption time. |

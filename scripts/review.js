@@ -1,3 +1,4 @@
+import { once } from 'node:events';
 import { URL } from 'node:url';
 import process from 'node:process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -8,7 +9,8 @@ import { review } from '../dist/src/cli/review.js';
 
 const env = { ...(existsSync('.env') ? parseEnv(readFileSync('.env', 'utf8')) : {}), ...process.env };
 const example = parseEnv(readFileSync(new URL('../.env.example', import.meta.url), 'utf8'));
-const [repo = env.DEMO_REPO || example.DEMO_REPO, runId = 'review-' + randomBytes(8).toString('hex'), extra] = process.argv.slice(2);
+const job = process.send ? (await once(process, 'message'))[0] : undefined;
+const [repo = env.DEMO_REPO || example.DEMO_REPO, runId = 'review-' + randomBytes(8).toString('hex'), extra] = job ? [job.repo, job.runId] : process.argv.slice(2);
 if (!repo || extra) throw new Error('Usage: npm run dry-run -- [owner/repo] [run-id]');
 const sonar = env.SONAR_TOKEN && env.SONAR_PROJECT_KEY && env.SONAR_REPO === repo
   ? { token: env.SONAR_TOKEN, key: env.SONAR_PROJECT_KEY } : undefined;
@@ -18,7 +20,7 @@ const git = await publicGit(repo);
 try {
   const results = await review({
     directory: 'runs', repo, runId, sonar,
-    ...(process.send && { onVerifier: async itemId => {
+    ...(job?.interrupt && { onVerifier: async itemId => {
       await git.close();
       process.send({ stage: 'verify', itemId });
       await new Promise(resolve => process.once('message', resolve));

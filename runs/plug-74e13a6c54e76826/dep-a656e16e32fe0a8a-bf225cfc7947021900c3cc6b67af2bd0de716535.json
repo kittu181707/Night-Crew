@@ -1,0 +1,19 @@
+{
+  "item": {
+    "class": "dependency_bumps",
+    "name": "@rollup/plugin-node-resolve",
+    "current": "16.0.3",
+    "wanted": "16.1.0",
+    "id": "dep-a656e16e32fe0a8a"
+  },
+  "base": "bf225cfc7947021900c3cc6b67af2bd0de716535",
+  "policyHash": "b7e5ffbcb3528c8467bc3c4c74ff658647d74a1a68b052b3cca9e40501904ea4",
+  "started": "2026-12-21T09:38:05.898Z",
+  "attempts": [],
+  "verifier": {
+    "id": "local-policy-verifier",
+    "role": "verifier"
+  },
+  "verdict": "read_only",
+  "ended": "2026-12-21T09:38:08.112Z"
+}

@@ -1,0 +1,22 @@
+{
+  "runId": "plug-74e13a6c54e76826",
+  "before": {
+    "sha": "bf225cfc7947021900c3cc6b67af2bd0de716535",
+    "at": "2026-12-21T09:38:05.898Z",
+    "outdated": 11,
+    "sonar": null
+  },
+  "after": {
+    "sha": "bf225cfc7947021900c3cc6b67af2bd0de716535",
+    "at": "2026-12-21T09:38:22.426Z",
+    "outdated": 11,
+    "sonar": null
+  },
+  "notes": [
+    "Level 0 local deterministic policy-only review of kittu181707/night-crew-highlightjs. No models or Omega agents were run.",
+    "No repository changes, proposals, builds, tests, PRs, merges or quality-gate approvals.",
+    "Dependency inventory uses root npm manifests in Docker with lifecycle scripts disabled.",
+    "This preview lists Sonar observations. It grants no authority to fix a rule.",
+    "Sonar is off for this review."
+  ]
+}
