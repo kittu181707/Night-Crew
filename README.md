@@ -6,7 +6,7 @@ The dependency PR is green. Did the fix pass the original tests, or did the agen
 
 Night Crew is an overnight maintenance crew for GitHub repositories. Each proposed change comes with a receipt you can open in the morning to see what changed, which tests ran and why the crew accepted or refused it.
 
-**Under development.** The tools are connected and the [setup checks](docs/smoke-test.md) have run. The CLI and six-hour maintenance run are still ahead.
+**Under development.** You can [build and test the event log](#development-baseline) locally. The [setup checks](docs/smoke-test.md) are complete. The six agents, CLI, receipts, checkpoint recovery and six-hour run are planned.
 
 [Repository](https://github.com/kittu181707/Night-Crew) · [SonarQube Cloud dashboard](https://sonarcloud.io/summary/overall?id=kittu181707_Night-Crew) · [MIT license](LICENSE)
 
@@ -44,8 +44,54 @@ The first release targets fixes for SonarQube rules you explicitly allow and pat
 
 After a restart, Omega resumes from checkpoints and checks GitHub for existing work before retrying. The Morning Report leads with failures, refusals, reverts and recovery events. Each outcome links back to the original receipt.
 
+## Development baseline
+
+Use Node.js 22.18 or newer. The checks need no credentials or environment file. The project currently has development dependencies only.
+
+```sh
+npm ci --ignore-scripts
+npm run check
+```
+
+| Command | Purpose |
+| --- | --- |
+| `npm run build` | Remove only the project `dist/` directory and compile source and tests. |
+| `npm run typecheck` | Strict TypeScript checking without output. |
+| `npm run lint` | Recommended JavaScript and TypeScript ESLint rules. |
+| `npm test` | Rebuild, then run compiled Node tests with source coverage gates of 90% lines and 85% branches. |
+| `npm run check` | Typecheck, lint and run the coverage-gated tests. |
+
+[GitHub Actions](https://github.com/kittu181707/Night-Crew/actions) runs these checks on every push and pull request using Node 22.18.0 and 24.x. Each job has read-only access and a ten-minute limit. [SonarQube Cloud](https://sonarcloud.io/summary/overall?id=kittu181707_Night-Crew) automatically analyzes pushes and pull requests to `main` separately. CI enforces the coverage thresholds independently.
+
+## Local run-log API
+
+After building, try this example from the project root in a Node.js ES module. It writes to a temporary directory so test data stays out of `runs/`.
+
+```js
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { openRunLog } from './dist/src/state/run-log.js';
+
+const directory = mkdtempSync(join(tmpdir(), 'night-crew-example-'));
+const log = openRunLog(directory, 'night-001');
+try {
+  console.log(log.append({ agent: 'system', itemId: null, stage: 'run', event: 'started' }));
+} finally {
+  log.close();
+}
+```
+
+Each call appends one UTF-8 JSON line with a UTC timestamp and run ID to `<runId>.jsonl`. Reopening validates the existing bytes. Both the writer and `parseRunLog` reject mixed run IDs, malformed records and incomplete lines.
+
+- Use a fixed agent, stage, event and optional reason from [the source](src/state/run-log.ts). Attempts range from 1 to 3. Use `null` for a run-level item. Free text and extra fields are rejected.
+- Use neutral IDs of up to 48 ASCII letters, digits or hyphens, starting with a letter. Only item IDs allow dots between digits, as in `dep-lodash-4.17.20-to-4.17.21`. Never pass secrets. Pattern checks catch only some credential formats.
+
+- Use one writer per run in a trusted directory with trusted ancestors. The writer refuses symlinks and files with multiple hard links. It cannot prevent another process from replacing paths or changing the file.
+- The writer syncs each line before returning. A write or sync failure disables that writer. Preserve the file for diagnosis. The log alone cannot restore a workflow or guarantee recovery from power loss.
+
 ## Setup and tools
 
 Read [setup status](docs/setup-status.md), [smoke-test observations](docs/smoke-test.md), the [demo plan](docs/demo-script.md) and [contribution guide](CONTRIBUTING.md).
 
-Tirion is the primary coding agent, connected via ChatGPT. Codex helped with planning, setup, editing and review. In setup tests, Omega recognized Gemini credentials and switched to a live Groq response during a simulated rate limit.
+Tirion is the primary coding agent, connected via ChatGPT. Tirion wrote the TypeScript log, tests, build configuration and CI workflow. Codex helped with planning, setup, documentation, review and verification. During setup, Omega recognized Gemini credentials and switched to a live Groq response during a simulated rate limit.

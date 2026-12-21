@@ -8,3 +8,14 @@ node_modules/
 .omega/
 .tirion/
 .scannerwork/
+
+# Generated build and coverage output
+/dist/
+/coverage/
+*.tsbuildinfo
+
+# Temporary editor and test artifacts
+*.tmp
+*.swp
+*~
+/test-results/
