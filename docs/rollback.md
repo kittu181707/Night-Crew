@@ -12,6 +12,10 @@ The harness creates a clean comparison function, then squashes an intentional se
 
 The test begins at the post-merge boundary and exercises no public GitHub mutations. The normal PR checks are covered separately. The receipt retains the analysis IDs and measurements. The local server and repository are disposable.
 
+## Public fork status
+
+Only the isolated fault test above proves a real red gate followed by an automatic revert and restored tree. The public [Level 2 trial](supervised.md#level-2-dependency-trial) stopped before publication. A pinned-head squash, matching merged tree and parent, post-merge Cloud gate, and a revert on a public red gate all remain unproven on the fork. No fault was introduced there.
+
 ## Reproduce
 
 After the normal install and build, use `npm run rollback-test` with Git and Docker running Linux containers. The script uses the official `sonarqube:community` and `sonarsource/sonar-scanner-cli:latest` images. Allow several minutes per scan on ARM hosts with x64 emulation. It publishes a loopback-only port, changes the disposable server's initial password, runs the scans and stops its container. It writes a new test receipt under `runs/rollback-*.json` on success. Keep this test outside the six-hour run.

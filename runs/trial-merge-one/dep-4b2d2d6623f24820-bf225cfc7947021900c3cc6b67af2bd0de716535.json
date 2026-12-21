@@ -1,0 +1,105 @@
+{
+  "item": {
+    "class": "dependency_bumps",
+    "name": "@rollup/plugin-commonjs",
+    "current": "29.1.0",
+    "wanted": "29.1.2",
+    "id": "dep-4b2d2d6623f24820"
+  },
+  "policyHash": "b1943cb6eee94d7bf98ab99a0442bc1e3c5c75c7b1fba08783e04924e6f13ebd",
+  "base": "bf225cfc7947021900c3cc6b67af2bd0de716535",
+  "started": "2026-12-21T13:19:36.176Z",
+  "attempts": [
+    {
+      "n": 1,
+      "strategy": "Make the smallest direct edit.",
+      "result": "PROPOSAL_FAILED"
+    },
+    {
+      "n": 2,
+      "strategy": "Reconstruct the affected statement, then check the result against the original.",
+      "result": "PROPOSAL_FAILED"
+    }
+  ],
+  "decisions": [
+    {
+      "role": "scout",
+      "action": "dep-4b2d2d6623f24820",
+      "source": "constraint",
+      "at": "2026-12-21T13:19:36.178Z"
+    },
+    {
+      "role": "triage",
+      "action": "proceed",
+      "source": "model",
+      "at": "2026-12-21T13:19:37.288Z"
+    },
+    {
+      "role": "fixer",
+      "action": "minimal",
+      "source": "model",
+      "at": "2026-12-21T13:19:39.982Z"
+    },
+    {
+      "role": "reporter",
+      "action": "risk",
+      "source": "model",
+      "at": "2026-12-21T13:20:45.067Z"
+    },
+    {
+      "role": "scout",
+      "action": "dep-4b2d2d6623f24820",
+      "source": "constraint",
+      "at": "2026-12-21T13:20:45.119Z"
+    },
+    {
+      "role": "triage",
+      "action": "proceed",
+      "source": "model",
+      "at": "2026-12-21T13:20:45.543Z"
+    },
+    {
+      "role": "fixer",
+      "action": "reconstruct",
+      "source": "model",
+      "at": "2026-12-21T13:20:48.889Z"
+    },
+    {
+      "role": "reporter",
+      "action": "risk",
+      "source": "model",
+      "at": "2026-12-21T13:21:55.623Z"
+    },
+    {
+      "role": "scout",
+      "action": "dep-4b2d2d6623f24820",
+      "source": "constraint",
+      "at": "2026-12-21T13:21:55.675Z"
+    },
+    {
+      "role": "triage",
+      "action": "proceed",
+      "source": "model",
+      "at": "2026-12-21T13:21:56.238Z"
+    },
+    {
+      "role": "fixer",
+      "action": "defer",
+      "source": "model",
+      "at": "2026-12-21T13:21:59.075Z"
+    },
+    {
+      "role": "reporter",
+      "action": "risk",
+      "source": "model",
+      "at": "2026-12-21T13:21:59.924Z"
+    }
+  ],
+  "author": {
+    "id": "fixer",
+    "role": "fixer"
+  },
+  "reason": "AGENT_DEFERRED",
+  "verdict": "needs_human",
+  "ended": "2026-12-21T13:21:59.927Z"
+}
