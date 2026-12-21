@@ -53,6 +53,8 @@ test('GitHub reads the pinned diff and publishes one parented commit, ref and pu
 test('Level 2 squashes the exact verified SHA and reverts with a fast-forward only', async () => {
   const { github, calls } = mock([[pr], { object: { sha: shaA } }, repo, { ...revision, merged: true },
     ref, commit, commit, repo, revision, repo, ref]);
+  assert.equal(await mock([commit, commit]).github.matches(shaB, shaA, shaA), true);
+  assert.equal(await mock([commit]).github.matches(shaB, shaB, shaA), false);
   assert.equal(await github.merge(name, pr), shaB);
   assert.equal(calls[3]?.body.sha, shaB);
   assert.equal(calls[3]?.body.merge_method, 'squash');

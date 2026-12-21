@@ -1,0 +1,162 @@
+import { isDeepStrictEqual } from 'node:util';
+import { branchFor, type Pull } from '../adapters/github.js';
+import { strategies, type Attempt } from '../adapters/tirion.js';
+import { authorizeAction, triage, verifyBase, verifyChange, verifyGate, verifyIdentity, verifyTestCounts,
+  type Reason, type WorkItem } from '../policy/check.js';
+import type { Context, Job, Receipt } from './contracts.js';
+
+export function stop(receipt: Receipt, reason: Reason, verdict: Receipt['verdict'] = 'failed') {
+  receipt.reason = reason;
+  receipt.verdict = verdict;
+  const last = receipt.attempts.at(-1);
+  if (last && !last.result) last.result = reason;
+}
+
+async function discover(ctx: Context) {
+  const { services: { git, docker, sonar }, state, lock: { policy }, dependencies } = ctx;
+  const items: WorkItem[] = [];
+  if (policy.classes.dependency_bumps.enabled || dependencies) {
+    const results = await docker.audit(await git.file(state.base, 'package.json'), await git.file(state.base, 'package-lock.json'));
+    for (const item of results) {
+      if (item.class === 'dependency_bumps' && (!dependencies || dependencies.includes(item.name))) items.push(item);
+    }
+  }
+  if (!dependencies && policy.target.sonar_project_key && policy.classes.sonar_fixes.enabled) items.push(...await sonar.scout());
+  const completed = new Set(state.receipts.filter((r) => r.reason !== 'BASE_MOVED').map((r) => r.item.id));
+  return items.filter((item) => !completed.has(item.id));
+}
+
+export async function scout(ctx: Context) {
+  const { state } = ctx;
+  state.queue ??= await discover(ctx);
+  if (state.active) return;
+  const item = state.queue.shift();
+  if (!item) return;
+  state.active = { receipt: { item, policyHash: ctx.lock.hash, base: state.base, started: new Date().toISOString(), attempts: [] } };
+  ctx.save();
+}
+
+export async function screen(ctx: Context, job: Job) {
+  const { receipt: r } = job;
+  const { policy } = ctx.lock;
+  const eligible = triage(policy, r.item);
+  if (!eligible.ok) return stop(r, eligible.reason, 'refused');
+  if (!policy.trust_level) { r.verdict = 'read_only'; return; }
+  const allowed = authorizeAction(policy, 'pr', ctx.state.usage);
+  if (!allowed.ok) return stop(r, allowed.reason, 'refused');
+  const git = ctx.services.git;
+  const name = branchFor(r.item.id, r.base);
+  const existing = await git.head(name) ?? await git.find(name);
+  const base = verifyBase(r.base, await git.base(), !!existing);
+  if (!base.ok) stop(r, base.reason, 'refused');
+}
+
+export async function fix(ctx: Context, job: Job) {
+  const { receipt: r } = job;
+  if (r.verdict || job.proposal || job.retry) return;
+  const { services: { git, tirion, docker }, lock: { policy } } = ctx;
+  const path = r.item.class === 'sonar_fixes' ? r.item.path : 'package.json';
+  const n = (r.attempts.length + 1) as Attempt;
+  r.attempts.push({ n, strategy: strategies[n - 1]! });
+  try {
+    const before = await git.file(r.base, path);
+    const after = await tirion.edit(policy, r.item, before, n);
+    const changes = [{ path, before, after }];
+    if (r.item.class === 'dependency_bumps') {
+      const lock = await git.file(r.base, 'package-lock.json');
+      changes.push({ path: 'package-lock.json', before: lock, after: await docker.refresh(after, lock) });
+    }
+    job.proposal = changes;
+  } catch {
+    stop(r, 'PROPOSAL_FAILED');
+    job.retry = true;
+  }
+}
+
+function byPath(a: { path: string }, b: { path: string }) { return a.path.localeCompare(b.path); }
+
+async function publish(ctx: Context, job: Job) {
+  const { receipt: r, proposal } = job;
+  const { services: { git }, state, lock: { policy } } = ctx;
+  const name = branchFor(r.item.id, r.base);
+  if (!proposal || !r.author || !r.verifier || !verifyIdentity(r.author, r.verifier).ok) {
+    throw new Error('Missing independent proposal');
+  }
+  const permission = { action: 'pr', usage: state.usage } as const;
+  const approved = verifyChange(policy, r.item, proposal, permission);
+  if (!approved.ok) return stop(r, approved.reason, 'refused');
+  if (await git.base() !== r.base) return stop(r, 'BASE_MOVED');
+  if (!r.head) {
+    r.head = await git.prepare(r.base, proposal);
+    ctx.save();
+  }
+  const branch = await git.head(name);
+  if (!branch) await git.publish(name, r.head);
+  else if (branch !== r.head) return stop(r, 'DUPLICATE_WORK');
+  const actual = await git.diff(r.base, r.head);
+  const result = verifyChange(policy, r.item, actual, permission);
+  if (!result.ok) return stop(r, result.reason, 'refused');
+  if (!isDeepStrictEqual(actual.toSorted(byPath), proposal.toSorted(byPath))) return stop(r, 'DUPLICATE_WORK');
+  r.diff = { files: result.files, lines: result.lines };
+}
+
+async function build(ctx: Context, r: Receipt) {
+  if (r.tests || !r.head) return;
+  const { state, services: { docker }, lock: { policy: { target } } } = ctx;
+  try {
+    state.baseline ??= await docker.test(target.repo, r.base);
+    ctx.save();
+    const after = await docker.test(target.repo, r.head);
+    r.tests = { before: state.baseline, after };
+    if (!verifyTestCounts(state.baseline, after).ok) stop(r, 'TESTS_FAILED');
+    ctx.save();
+  } catch (error) {
+    stop(r, error instanceof Error && error.message === 'TESTS_FAILED' ? 'TESTS_FAILED' : 'BUILD_FAILED');
+  }
+}
+
+export function samePull(pr: Pull | undefined, r: Receipt) {
+  return pr?.state === 'open' && pr.head.sha === r.head && pr.base.sha === r.base && (!r.pr || r.pr === pr.number);
+}
+
+async function open(ctx: Context, job: Job) {
+  const { receipt: r } = job;
+  const { git } = ctx.services;
+  const name = branchFor(r.item.id, r.base);
+  if (await git.base() !== r.base) return stop(r, 'BASE_MOVED');
+  let pr = await git.find(name);
+  if (pr && !job.publishing) return stop(r, 'DUPLICATE_WORK');
+  if (!pr) {
+    if (r.pr || await git.head(name) !== r.head) return stop(r, 'DUPLICATE_WORK');
+    job.publishing = true;
+    ctx.save();
+    pr = await git.open(name, r.item.id);
+  }
+  if (!samePull(pr, r)) return stop(r, 'DUPLICATE_WORK');
+  if (!r.pr) {
+    r.pr = pr.number;
+    r.url = 'https://github.com/' + ctx.lock.policy.target.repo + '/pull/' + pr.number;
+    ctx.state.usage.prs++;
+    ctx.save();
+  }
+}
+
+export async function verify(ctx: Context, job: Job) {
+  const { receipt: r } = job;
+  if (r.verdict) return;
+  if (!r.pr) await publish(ctx, job);
+  if (r.verdict) return;
+  await build(ctx, r);
+  if (r.verdict) return;
+  await open(ctx, job);
+  if (r.verdict || !r.pr || !r.head) return;
+  try {
+    r.gate = await ctx.services.sonar.gate(r.pr, r.head, 300000);
+    if (!verifyGate(r.head, r.gate).ok) return stop(r, 'GATE_FAILED');
+  } catch { return stop(r, 'GATE_FAILED'); }
+  if (await ctx.services.git.base() !== r.base) return stop(r, 'BASE_MOVED');
+  if (!samePull(await ctx.services.git.find(branchFor(r.item.id, r.base)), r)) return stop(r, 'DUPLICATE_WORK');
+  r.attempts.at(-1)!.result = 'pass';
+  r.verdict = 'pr_open';
+  ctx.record(r);
+}

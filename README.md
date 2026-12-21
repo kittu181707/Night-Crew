@@ -6,13 +6,13 @@ The dependency PR is green. Did the fix pass the original tests, or did the agen
 
 Night Crew is an overnight maintenance crew for GitHub repositories. Each proposed change comes with a receipt you can open in the morning to see what changed, which tests ran and why the crew accepted or refused it.
 
-**Under development.** The event log, [policy layer](docs/policy.md) and [service adapters](docs/adapters.md) are implemented. The policy layer includes deterministic checks and adversarial unit tests. The [setup checks](docs/smoke-test.md) are complete. The six agents, CLI, receipts, checkpoint recovery and six-hour run are planned.
+**Under development.** The event log, [policy layer](docs/policy.md) and [service adapters](docs/adapters.md) are implemented. The policy layer includes deterministic checks and adversarial unit tests. The [setup checks](docs/smoke-test.md) are complete. The [six Omega agents](docs/crew.md) now produce JSON receipts and resume from local checkpoints. The [two-item Level 1 trial](docs/level-one-trial.md) includes the interrupted first attempt and both verified fork PRs. The report UI, one-command dry run and six-hour run are still pending.
 
 [Repository](https://github.com/kittu181707/Night-Crew) · [SonarQube Cloud dashboard](https://sonarcloud.io/summary/overall?id=kittu181707_Night-Crew) · [MIT license](LICENSE)
 
 ## How a change earns a receipt
 
-Omega will coordinate six roles on a fork you control.
+Omega coordinates six roles on a fork you control.
 
 | Role | Responsibility |
 | --- | --- |
@@ -31,7 +31,7 @@ The first release targets fixes for SonarQube rules you explicitly allow and pat
 
 | Level | Authority |
 | --- | --- |
-| 0 · Dry run | Give it a repository name and get a local report. The target stays untouched. |
+| 0 · Dry run | Review eligible findings locally. The target stays untouched. |
 | 1 · PR only | Open pull requests with receipts. You decide whether to merge. |
 | 2 · Gated auto-merge | Merge only verified changes your policy allows. Revert if the gate on `main` turns red. |
 
@@ -39,10 +39,10 @@ The first release targets fixes for SonarQube rules you explicitly allow and pat
 
 - **Scope.** An example policy allows 12 PRs and 8 merges per night, with at most 80 changed lines across 4 files per change. A policy change stops the run.
 - **Verification.** The writer cannot approve its own work. A clean checkout must build, pass the full test suite and clear SonarQube without new issues. Missing results block the merge.
-- **Stale evidence.** Before merging, the crew saves a receipt that binds the diff, checks, verdict and Omega log entries to the exact commit and policy hash. If the branch or base changes, verification runs again.
-- **Repeated failure.** After three distinct attempts, the crew records what needs your decision and moves on.
+- **Stale evidence.** Before merging, the crew saves a receipt that binds the diff summary, checks and verdict to the exact commit and policy hash. A changed head or base invalidates that approval.
+- **Repeated failure.** After three failed proposal attempts, the crew records what needs your decision and moves on.
 
-After a restart, Omega resumes from checkpoints and checks GitHub for existing work before retrying. The Morning Report leads with failures, refusals, reverts and recovery events. Each outcome links back to the original receipt.
+After a restart, Omega resumes from checkpoints and checks GitHub for existing work before retrying. See [running the crew](docs/crew.md) for the Node API, recovery steps and current limitations.
 
 ## Development baseline
 
@@ -94,4 +94,4 @@ Each call appends one UTF-8 JSON line with a UTC timestamp and run ID to `<runId
 
 Read [setup status](docs/setup-status.md), [target selection and Level 0 owner policy](docs/target-selection.md), [smoke-test observations](docs/smoke-test.md), the [demo plan](docs/demo-script.md) and [contribution guide](CONTRIBUTING.md).
 
-Tirion is the primary coding agent, connected via ChatGPT. Tirion implemented the log, policy layer, tests, build configuration and CI workflow. Tirion also generated the npm parser through Groq during a ChatGPT quota limit. Codex handled the other adapters and helped with planning, setup, implementation, documentation, review and verification. During setup, Omega recognized Gemini credentials and switched to a live Groq response during a simulated rate limit.
+Tirion is the primary coding agent, connected via ChatGPT. Tirion implemented the log, policy layer, tests, build configuration and CI workflow. Tirion used Groq during a ChatGPT quota limit to draft the npm parser, Omega runner, journal, merger and tests, and to propose the live dependency changes. Codex built the remaining adapters, wired the crew, corrected and tested the generated code and handled setup, documentation and verification. During setup, Omega recognized Gemini credentials and switched to a live Groq response during a simulated rate limit.

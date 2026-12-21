@@ -1,0 +1,46 @@
+import type { TestContext } from 'node:test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { Pull } from '../src/adapters/github.js';
+import type { Options, Services } from '../src/crew/contracts.js';
+import { counts, policy, shaA, shaB, sonar, source } from './policy-fixtures.js';
+
+export function fixture(t: TestContext, level = 1) {
+  const directory = mkdtempSync(join(tmpdir(), 'crew-test-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const config = policy({ trust_level: level });
+  const repo = { full_name: config.target.repo };
+  const calls = { fixes: 0, refs: 0, pulls: 0, merges: 0, reverts: 0, tests: 0 };
+  const remote: { head?: string; pull?: Pull; base: string } = { base: shaA };
+  const services: Services = {
+    git: {
+      base: async () => remote.base,
+      head: async () => remote.head,
+      find: async () => remote.pull,
+      file: async () => source.before!,
+      prepare: async () => shaB,
+      publish: async (_, sha) => { calls.refs++; remote.head = sha; },
+      diff: async () => [source],
+      open: async (name) => {
+        calls.pulls++;
+        remote.pull = { number: 1, state: 'open', merged_at: null, merge_commit_sha: null,
+          head: { ref: name, sha: shaB, repo }, base: { ref: 'main', sha: shaA, repo } };
+        return remote.pull;
+      },
+      merge: async () => {
+        calls.merges++;
+        remote.base = 'c'.repeat(40);
+        remote.pull = { ...remote.pull!, state: 'closed', merged_at: new Date().toISOString(), merge_commit_sha: remote.base };
+        return remote.base;
+      },
+      matches: async () => true,
+      revert: async () => { calls.reverts++; remote.base = 'd'.repeat(40); return remote.base; },
+    },
+    sonar: { scout: async () => [sonar], gate: async (_, head) => ({ head, status: 'OK', newIssues: 0 }) },
+    docker: { audit: async () => [], refresh: async () => '', test: async () => { calls.tests++; return counts; } },
+    tirion: { edit: async () => { calls.fixes++; return source.after!; } },
+  };
+  const options: Options = { directory, runId: 'trial', lock: { policy: config, hash: 'f'.repeat(64), assertUnchanged() {} }, services };
+  return { options, services, remote, calls };
+}

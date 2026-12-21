@@ -1,0 +1,36 @@
+import { GitHub } from '../adapters/github.js';
+import { Tirion } from '../adapters/tirion.js';
+import { Sandbox } from '../adapters/sandbox.js';
+import { Sonar } from '../adapters/sonar.js';
+import { loadPolicy } from '../policy/loader.js';
+import { runCrew } from './run.js';
+
+export interface RunOptions {
+  runId: string;
+  directory: string;
+  policyPath: string;
+  owner: string;
+  githubToken?: string;
+  sonarToken?: string;
+  tirionPath?: string;
+  groqKey?: string;
+  dependencies?: readonly string[];
+}
+
+export async function runMaintenance(options: RunOptions) {
+  const lock = loadPolicy(options.policyPath);
+  const { target, trust_level: level } = lock.policy;
+  if (level && (!target.sonar_project_key || !options.githubToken || options.owner !== target.repo.split('/')[0])) {
+    throw new Error('Write runs require the fork owner, a scoped token and a Sonar project');
+  }
+  return runCrew({
+    lock, directory: options.directory, runId: options.runId,
+    ...(options.dependencies ? { dependencies: options.dependencies } : {}),
+    services: {
+      git: new GitHub(lock, options.owner, options.githubToken),
+      sonar: new Sonar(target.sonar_project_key ?? '', options.sonarToken),
+      docker: new Sandbox(),
+      tirion: new Tirion(options.tirionPath, undefined, options.groqKey),
+    },
+  });
+}

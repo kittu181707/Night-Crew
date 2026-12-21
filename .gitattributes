@@ -1,1 +1,2 @@
 *.jsonl text eol=lf
+/runs/level-one-policy.txt -text whitespace=cr-at-eol

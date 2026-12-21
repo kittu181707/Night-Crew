@@ -1,0 +1,46 @@
+{
+  "item": {
+    "class": "dependency_bumps",
+    "name": "ansis",
+    "current": "4.5.0",
+    "wanted": "4.6.0",
+    "id": "dep-7a4fd9756a62e845"
+  },
+  "policyHash": "f88bbb8105ae475310ec2cfdf0dd032c3915e8e5e12c8a7295e0c6602b91ce33",
+  "base": "bf225cfc7947021900c3cc6b67af2bd0de716535",
+  "started": "2026-12-21T08:43:54.996Z",
+  "attempts": [
+    {
+      "n": 1,
+      "result": "pass"
+    }
+  ],
+  "head": "d0fdc28721d577590ca10ae923a9165344c865fe",
+  "diff": {
+    "files": 2,
+    "lines": 16
+  },
+  "tests": {
+    "before": {
+      "total": 1844,
+      "skipped": 3,
+      "failed": 0,
+      "assertions": 155
+    },
+    "after": {
+      "total": 1844,
+      "skipped": 3,
+      "failed": 0,
+      "assertions": 155
+    }
+  },
+  "pr": 1,
+  "url": "https://github.com/kittu181707/night-crew-highlightjs/pull/1",
+  "gate": {
+    "head": "d0fdc28721d577590ca10ae923a9165344c865fe",
+    "status": "OK",
+    "newIssues": 0
+  },
+  "verdict": "pr_open",
+  "ended": "2026-12-21T08:46:20.679Z"
+}

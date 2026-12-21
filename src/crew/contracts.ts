@@ -1,0 +1,65 @@
+import type { AgentWorkflowCheckpoint } from '@future-agi/omega-core';
+import type { GitHub } from '../adapters/github.js';
+import type { Sonar } from '../adapters/sonar.js';
+import type { Attempt, Tirion } from '../adapters/tirion.js';
+import type { Sandbox } from '../adapters/sandbox.js';
+import type { AgentIdentity, FileChange, GateEvidence, Reason, TestCounts, WorkItem } from '../policy/check.js';
+import type { LockedPolicy } from '../policy/loader.js';
+
+export interface Services {
+  git: Pick<GitHub, 'base' | 'head' | 'file' | 'find' | 'prepare' | 'publish' | 'diff' | 'open' | 'merge' | 'revert' | 'matches'>;
+  sonar: Pick<Sonar, 'scout' | 'gate'>;
+  docker: Pick<Sandbox, 'audit' | 'refresh' | 'test'>;
+  tirion: Pick<Tirion, 'edit'>;
+}
+export interface Options {
+  directory: string;
+  runId: string;
+  lock: LockedPolicy;
+  services: Services;
+  /** Optional subset of the direct dependencies discovered in this run. */
+  dependencies?: readonly string[];
+}
+export interface Receipt {
+  item: WorkItem;
+  policyHash: string;
+  base: string;
+  started: string;
+  ended?: string;
+  verdict?: 'refused' | 'failed' | 'needs_human' | 'pr_open' | 'merged' | 'reverted' | 'read_only';
+  reason?: Reason;
+  attempts: { n: Attempt; strategy: string; result?: Reason | 'pass' }[];
+  author?: AgentIdentity;
+  verifier?: AgentIdentity;
+  head?: string;
+  diff?: { files: number; lines: number };
+  tests?: { before: TestCounts; after: TestCounts };
+  pr?: number;
+  url?: string;
+  gate?: GateEvidence;
+  merged?: string;
+  postMerge?: GateEvidence;
+  reverted?: string;
+}
+export interface Job {
+  receipt: Receipt;
+  proposal?: FileChange[];
+  publishing?: boolean;
+  merging?: boolean;
+  retry?: boolean;
+}
+export interface State {
+  base: string;
+  queue?: WorkItem[];
+  baseline?: TestCounts;
+  active?: Job;
+  receipts: Receipt[];
+  usage: { prs: number; merges: number };
+  checkpoint?: AgentWorkflowCheckpoint;
+  finished?: boolean;
+}
+export interface Context extends Options {
+  state: State;
+  save(): void;
+  record(receipt: Receipt): void;
+}

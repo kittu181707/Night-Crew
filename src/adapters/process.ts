@@ -13,6 +13,9 @@ export type Run = (command: Command) => Promise<{ code: number; stdout: string }
 export const run: Run = ({ file, args, input, cwd, timeout, groq }) => new Promise((resolve, reject) => {
   const allowed = /^(SystemRoot|PATH|PATHEXT|TMP|TEMP|TMPDIR|HOME|LOCALAPPDATA|APPDATA|USERPROFILE|COMSPEC|PROGRAMDATA|USERNAME|HOMEDRIVE|HOMEPATH|WINDIR|ProgramFiles|OS|PROCESSOR_ARCHITECTURE|NUMBER_OF_PROCESSORS|XDG_RUNTIME_DIR)$/i;
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => allowed.test(key)));
+  // A background trace uploader can keep the disposable profile locked on Windows.
+  env.TIRION_DISABLE_TRACE_UPLOADS = 'true';
+  env.TIRION_DISABLE_TELEMETRY = 'true';
   if (groq) {
     env.TIRION_HOME = groq.home;
     env.TIRION_BUILD_PROVIDER_PROFILE = 'groq';

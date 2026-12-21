@@ -9,11 +9,12 @@ const writeManifests = "const fs=require('node:fs');const [pkg,lock]=JSON.parse(
 const assertionCount = "const fs=require('node:fs');let n=0;for(const p of fs.readdirSync('test',{recursive:true}))if(p.endsWith('.js'))n+=(fs.readFileSync('test/'+p,'utf8').match(/\\b(?:assert\\b|expect\\s*\\(|should\\s*\\.)/g)||[]).length;console.log(n)";
 
 export function counts(output: string, assertions: number): TestCounts {
-  const matches = [...output.matchAll(/^\s*(\d+) passing\b/gm)];
-  const pending = [...output.matchAll(/^\s*(\d+) pending\b/gm)];
+  const lines = output.split('\n').map((line) => line.trimStart()).join('\n');
+  const matches = [...lines.matchAll(/^(\d{1,12}) passing\b/gm)];
+  const pending = [...lines.matchAll(/^(\d{1,12}) pending\b/gm)];
   const skipped = Number(pending[0]?.[1] ?? 0);
   const passed = Number(matches[0]?.[1]);
-  if (matches.length !== 1 || pending.length > 1 || !passed || /^\s*\d+ failing\b/m.test(output)
+  if (matches.length !== 1 || pending.length > 1 || !passed || /^\d+ failing\b/m.test(lines)
     || !Number.isSafeInteger(passed + skipped) || !Number.isSafeInteger(assertions) || assertions < 1) {
     throw new Error('TESTS_FAILED');
   }

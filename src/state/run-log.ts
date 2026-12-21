@@ -8,7 +8,7 @@ export const EVENTS = Object.freeze(['started', 'completed', 'failed', 'refused'
 export const REASONS = Object.freeze([
   'BLOCKED_PATH', 'DIFF_TOO_LARGE', 'SUPPRESSION_ADDED', 'TESTS_REMOVED',
   'BUILD_FAILED', 'TESTS_FAILED', 'GATE_FAILED', 'DUPLICATE_WORK',
-  'BASE_MOVED', 'REFUSED_BY_TRIAGE', 'ATTEMPTS_EXHAUSTED', 'INTERRUPTED',
+  'BASE_MOVED', 'REFUSED_BY_TRIAGE', 'ATTEMPTS_EXHAUSTED', 'INTERRUPTED', 'PROPOSAL_FAILED',
 ] as const);
 
 export interface RunEventInput {
@@ -18,6 +18,7 @@ export interface RunEventInput {
   event: typeof EVENTS[number];
   attempt?: 1 | 2 | 3;
   reason?: typeof REASONS[number];
+  policyHash?: string;
 }
 
 export interface RunEvent extends RunEventInput {
@@ -25,7 +26,7 @@ export interface RunEvent extends RunEventInput {
   runId: string;
 }
 
-const INPUT_FIELDS = ['agent', 'itemId', 'stage', 'event', 'attempt', 'reason'];
+const INPUT_FIELDS = ['agent', 'itemId', 'stage', 'event', 'attempt', 'reason', 'policyHash'];
 const RECORD_FIELDS = [...INPUT_FIELDS, 'timestamp', 'runId'];
 
 function invalid(): never {
@@ -71,6 +72,11 @@ function eventInput(data: Record<string, unknown>): RunEventInput {
     result.attempt = data.attempt;
   }
   if (Object.hasOwn(data, 'reason')) result.reason = member(data.reason, REASONS);
+  if (Object.hasOwn(data, 'policyHash')) {
+    if (result.agent !== 'system' || result.stage !== 'run' || result.itemId !== null
+      || typeof data.policyHash !== 'string' || !/^[a-f0-9]{64}$/.test(data.policyHash)) invalid();
+    result.policyHash = data.policyHash;
+  }
   return result;
 }
 

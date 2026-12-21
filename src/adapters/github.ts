@@ -134,6 +134,12 @@ export class GitHub {
     return merged.sha;
   }
 
+  async matches(at: string, parent: string, treeSource: string) {
+    const head = await this.getCommit(at);
+    return head.parents.length === 1 && head.parents[0]?.sha === parent
+      && head.tree.sha === (await this.getCommit(treeSource)).tree.sha;
+  }
+
   async revert(merged: string, base: string) {
     ensure(this.lock.policy.trust_level === 2 && await this.base() === merged);
     const head = await this.getCommit(merged);
