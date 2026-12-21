@@ -27,10 +27,14 @@ Install from the committed, npm-generated `package-lock.json` with `npm ci --ign
 
 A local interruption check on Windows ARM64 with Node 22.18.0 and 24.19.0 killed a test writer after 25 events. On both versions, the writer reopened the file, appended event 26 and preserved the first 25 entries byte for byte. It also rejected a deliberately incomplete final line without editing the file. This check covered the log only. Omega checkpoint recovery remains a separate milestone.
 
+## Target baseline
+
+The default-branch-only [Highlight.js fork](https://github.com/kittu181707/night-crew-highlightjs) is selected. See the [three read-only candidate evaluations](target-selection.md), [Level 0 owner policy](../nightcrew.yml) and [baseline evidence](../runs/baseline.json). The policy is read-only and its loader is planned for the next milestone. The public baseline is available without credentials.
+
 ## Later milestones
 
 - Verify the default SonarQube quality gate on each revision of `main`.
-- Once the maintenance fork exists, create a short-lived [fine-grained GitHub token](https://github.com/settings/personal-access-tokens/new) limited to that fork with Contents and Pull requests read/write. Keep `GITHUB_TOKEN` blank until then. The development account's credentials must stay out of unattended workers.
+- Before write-enabled work, create a short-lived [fine-grained GitHub token](https://github.com/settings/personal-access-tokens/new) limited to the existing maintenance fork with Contents and Pull requests read/write. The development account's credentials must stay out of unattended workers.
 - Measure actual provider usage and available quota before the overnight run. Keep the six-hour evidence, product recovery demonstration and rollback test separate from these setup checks.
 
 ## Local setup on another machine

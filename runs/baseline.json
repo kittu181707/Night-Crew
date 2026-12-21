@@ -1,0 +1,191 @@
+{
+  "schema_version": 1,
+  "kind": "target_baseline",
+  "captured_at": "2026-12-21T07:30:19+00:00",
+  "target": {
+    "repo": "kittu181707/night-crew-highlightjs",
+    "base_branch": "main",
+    "commit": "bf225cfc7947021900c3cc6b67af2bd0de716535",
+    "upstream": "highlightjs/highlight.js",
+    "upstream_commit": "4ed8342069dee155ed066b29a761f03dba0977bb",
+    "license": "BSD-3-Clause"
+  },
+  "sonar": {
+    "project_key": "kittu181707_night-crew-highlightjs",
+    "analysis_id": "99001ae1-2150-4b32-b7bd-b96901db0875",
+    "analyzed_at": "2026-12-21T07:27:47+0000",
+    "retrieved_at": "2026-12-21T07:28:46.911784+00:00",
+    "gate": "OK",
+    "unresolved_issues": 202,
+    "bugs": 23,
+    "code_smells": 164,
+    "ncloc": 72892,
+    "vulnerabilities": 15,
+    "security_hotspots": 0,
+    "scope": "src/**/*.js",
+    "type": "CODE_SMELL",
+    "severities": [
+      "MINOR",
+      "MAJOR"
+    ],
+    "eligible_by_rule": {
+      "javascript:S8786": 159
+    },
+    "eligible_issues": 159,
+    "distinct_files": 77
+  },
+  "dependencies": {
+    "command": "npm outdated --json --depth=0",
+    "observed_at": "2026-12-21T07:29:31+00:00",
+    "outdated_direct": 11,
+    "patch": 2,
+    "minor": 7,
+    "eligible": [
+      {
+        "name": "@rollup/plugin-commonjs",
+        "current": "29.1.0",
+        "wanted": "29.1.2",
+        "kind": "patch"
+      },
+      {
+        "name": "@rollup/plugin-node-resolve",
+        "current": "16.0.3",
+        "wanted": "16.1.0",
+        "kind": "minor"
+      },
+      {
+        "name": "@typescript-eslint/eslint-plugin",
+        "current": "8.74.0",
+        "wanted": "8.76.0",
+        "kind": "minor"
+      },
+      {
+        "name": "@typescript-eslint/parser",
+        "current": "8.74.0",
+        "wanted": "8.76.0",
+        "kind": "minor"
+      },
+      {
+        "name": "ansis",
+        "current": "4.5.0",
+        "wanted": "4.6.0",
+        "kind": "minor"
+      },
+      {
+        "name": "glob",
+        "current": "15.0.2",
+        "wanted": "15.0.9",
+        "kind": "patch"
+      },
+      {
+        "name": "jsdom",
+        "current": "31.0.1",
+        "wanted": "31.3.0",
+        "kind": "minor"
+      },
+      {
+        "name": "rollup",
+        "current": "4.70.0",
+        "wanted": "4.71.1",
+        "kind": "minor"
+      },
+      {
+        "name": "typescript",
+        "current": "5.7.2",
+        "wanted": "5.9.3",
+        "kind": "minor"
+      }
+    ]
+  },
+  "candidate_count": 168,
+  "verification": {
+    "environment": "Docker Linux ARM64, 4 CPUs, 1900 MiB, Node 24.22.2, npm 11.19.1",
+    "install": "npm ci --ignore-scripts --no-fund --no-audit",
+    "build": "npm run build",
+    "tests": "npm test",
+    "network_during_build_and_tests": false,
+    "timing_sensitive": true,
+    "clean_clones": [
+      {
+        "started_at": "2026-12-21T07:27:53.7723811Z",
+        "install": {
+          "exit_code": 0,
+          "seconds": 16.66
+        },
+        "outdated": {
+          "exit_code": 1,
+          "seconds": 4.64
+        },
+        "build": {
+          "exit_code": 0,
+          "seconds": 4.51
+        },
+        "tests": [
+          {
+            "exit_code": 1,
+            "seconds": 8.29,
+            "passing": 1840,
+            "pending": 3,
+            "failing": 1,
+            "timing_failure_ms": {
+              "observed": 1181,
+              "budget": 1000
+            }
+          },
+          {
+            "exit_code": 0,
+            "seconds": 7.05,
+            "passing": 1841,
+            "pending": 3,
+            "failing": 0
+          },
+          {
+            "exit_code": 0,
+            "seconds": 7.61,
+            "passing": 1841,
+            "pending": 3,
+            "failing": 0
+          }
+        ]
+      },
+      {
+        "started_at": "2026-12-21T07:29:09.7569799Z",
+        "install": {
+          "exit_code": 0,
+          "seconds": 17.82
+        },
+        "outdated": {
+          "exit_code": 1,
+          "seconds": 4.38
+        },
+        "build": {
+          "exit_code": 0,
+          "seconds": 4.33
+        },
+        "tests": [
+          {
+            "exit_code": 0,
+            "seconds": 7.19,
+            "passing": 1841,
+            "pending": 3,
+            "failing": 0
+          },
+          {
+            "exit_code": 0,
+            "seconds": 6.9,
+            "passing": 1841,
+            "pending": 3,
+            "failing": 0
+          },
+          {
+            "exit_code": 0,
+            "seconds": 8.13,
+            "passing": 1841,
+            "pending": 3,
+            "failing": 0
+          }
+        ]
+      }
+    ]
+  }
+}

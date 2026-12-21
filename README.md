@@ -92,6 +92,6 @@ Each call appends one UTF-8 JSON line with a UTC timestamp and run ID to `<runId
 
 ## Setup and tools
 
-Read [setup status](docs/setup-status.md), [smoke-test observations](docs/smoke-test.md), the [demo plan](docs/demo-script.md) and [contribution guide](CONTRIBUTING.md).
+Read [setup status](docs/setup-status.md), [target selection and Level 0 owner policy](docs/target-selection.md), [smoke-test observations](docs/smoke-test.md), the [demo plan](docs/demo-script.md) and [contribution guide](CONTRIBUTING.md).
 
 Tirion is the primary coding agent, connected via ChatGPT. Tirion wrote the TypeScript log, tests, build configuration and CI workflow. Codex helped with planning, setup, documentation, review and verification. During setup, Omega recognized Gemini credentials and switched to a live Groq response during a simulated rate limit.
