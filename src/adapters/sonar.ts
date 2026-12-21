@@ -1,0 +1,79 @@
+import { createHash } from 'node:crypto';
+import { setTimeout as wait } from 'node:timers/promises';
+import { z } from 'zod';
+import type { GateEvidence, WorkItem } from '../policy/check.js';
+import { api, number, sha } from './http.js';
+
+const issue = z.object({
+  key: z.string().min(1), component: z.string(), rule: z.string(), line: number.optional(),
+  type: z.enum(['CODE_SMELL', 'BUG', 'VULNERABILITY']),
+  severity: z.enum(['INFO', 'MINOR', 'MAJOR', 'CRITICAL', 'BLOCKER']),
+});
+const paging = z.object({ total: z.number().int().nonnegative() });
+const status = z.object({ projectStatus: z.object({ status: z.enum(['OK', 'ERROR', 'NONE']) }) });
+const listing = z.object({ pullRequests: z.array(z.object({ key: z.string(), commit: z.object({ sha }).optional() })) });
+const analysis = z.object({ analyses: z.array(z.object({ key: z.string().min(1), revision: sha.optional() })) });
+
+export class Sonar {
+  private readonly request;
+  constructor(private readonly project: string, token = '', transport = fetch) {
+    this.request = api('https://sonarcloud.io', token, transport);
+  }
+
+  private issues(params: Record<string, string>) {
+    return '/api/issues/search?' + new URLSearchParams({ componentKeys: this.project, resolved: 'false', ...params });
+  }
+
+  async scout(): Promise<WorkItem[]> {
+    const items: WorkItem[] = [];
+    const seen = new Set<string>();
+    for (let page = 1; page <= 20; page++) {
+      const data = await this.request(this.issues({ ps: '500', p: String(page) }), z.object({ paging, issues: z.array(issue) }));
+      for (const row of data.issues) {
+        if (seen.has(row.key) || !row.component.startsWith(this.project + ':')) throw new Error('Inconsistent Sonar page');
+        seen.add(row.key);
+        const path = row.component.slice(this.project.length + 1);
+        if (!row.line || !path.endsWith('.js')) continue;
+        items.push({ class: 'sonar_fixes', id: 'sonar-' + createHash('sha256').update(row.key).digest('hex').slice(0, 16),
+          path, line: row.line, rule: row.rule, type: row.type, severity: row.severity });
+      }
+      if (seen.size === data.paging.total) return items;
+      if (!data.issues.length) break;
+    }
+    throw new Error('Incomplete Sonar results');
+  }
+
+  private async revision(pr: string) {
+    const results = await this.request('/api/project_pull_requests/list?' + new URLSearchParams({ project: this.project }), listing);
+    return results.pullRequests.find((item) => item.key === pr)?.commit?.sha;
+  }
+
+  private async pull(pr: string, head: string): Promise<GateEvidence | undefined> {
+    if (await this.revision(pr) !== head) return;
+    const query = new URLSearchParams({ projectKey: this.project, pullRequest: pr });
+    const gate = await this.request('/api/qualitygates/project_status?' + query, status);
+    const data = await this.request(this.issues({ ps: '1', pullRequest: pr }), z.object({ paging }));
+    if (await this.revision(pr) === head) return { head, status: gate.projectStatus.status, newIssues: data.paging.total };
+  }
+
+  private async main(branch: string, head: string): Promise<GateEvidence | undefined> {
+    const query = new URLSearchParams({ project: this.project, branch, ps: '1' });
+    const latest = (await this.request('/api/project_analyses/search?' + query, analysis)).analyses[0];
+    if (latest?.revision !== head) return;
+    const gate = await this.request('/api/qualitygates/project_status?analysisId=' + encodeURIComponent(latest.key), status);
+    return { head, status: gate.projectStatus.status, newIssues: 0 };
+  }
+
+  async gate(target: number | string, head: string, timeoutMs: number, signal?: AbortSignal): Promise<GateEvidence> {
+    sha.parse(head);
+    const end = Date.now() + timeoutMs;
+    while (Date.now() < end) {
+      signal?.throwIfAborted();
+      const result = typeof target === 'number' ? await this.pull(String(number.parse(target)), head) : await this.main(target, head);
+      signal?.throwIfAborted();
+      if (result && result.status !== 'NONE' && Date.now() < end) return result;
+      await wait(Math.min(10000, end - Date.now()), undefined, { signal });
+    }
+    throw new Error('GATE_FAILED');
+  }
+}

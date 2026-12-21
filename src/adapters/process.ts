@@ -1,0 +1,28 @@
+import { execFile } from 'node:child_process';
+
+export interface Command {
+  file: string;
+  args: string[];
+  input?: string;
+  cwd?: string;
+  timeout: number;
+  groq?: { home: string; key: string };
+}
+export type Run = (command: Command) => Promise<{ code: number; stdout: string }>;
+
+export const run: Run = ({ file, args, input, cwd, timeout, groq }) => new Promise((resolve, reject) => {
+  const allowed = /^(SystemRoot|PATH|PATHEXT|TMP|TEMP|TMPDIR|HOME|LOCALAPPDATA|APPDATA|USERPROFILE|COMSPEC|PROGRAMDATA|USERNAME|HOMEDRIVE|HOMEPATH|WINDIR|ProgramFiles|OS|PROCESSOR_ARCHITECTURE|NUMBER_OF_PROCESSORS|XDG_RUNTIME_DIR)$/i;
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => allowed.test(key)));
+  if (groq) {
+    env.TIRION_HOME = groq.home;
+    env.TIRION_BUILD_PROVIDER_PROFILE = 'groq';
+    env.GROQ_API_KEY = groq.key;
+  }
+  const child = execFile(file, args, { cwd, env, timeout, windowsHide: true, maxBuffer: 8 * 1024 ** 2,
+    shell: false, encoding: 'utf8' }, (error, stdout) => {
+    if (!error) resolve({ code: 0, stdout });
+    else if (typeof error.code === 'number' && !error.killed) resolve({ code: error.code, stdout });
+    else reject(new Error('Worker failed or timed out'));
+  });
+  child.stdin?.on('error', () => reject(new Error('Worker input failed'))).end(input);
+});

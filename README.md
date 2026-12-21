@@ -6,7 +6,7 @@ The dependency PR is green. Did the fix pass the original tests, or did the agen
 
 Night Crew is an overnight maintenance crew for GitHub repositories. Each proposed change comes with a receipt you can open in the morning to see what changed, which tests ran and why the crew accepted or refused it.
 
-**Under development.** The event log and [policy layer](docs/policy.md) are implemented. The policy layer includes deterministic checks and adversarial unit tests. The [setup checks](docs/smoke-test.md) are complete. The six agents, CLI, receipts, checkpoint recovery and six-hour run are planned.
+**Under development.** The event log, [policy layer](docs/policy.md) and [service adapters](docs/adapters.md) are implemented. The policy layer includes deterministic checks and adversarial unit tests. The [setup checks](docs/smoke-test.md) are complete. The six agents, CLI, receipts, checkpoint recovery and six-hour run are planned.
 
 [Repository](https://github.com/kittu181707/Night-Crew) · [SonarQube Cloud dashboard](https://sonarcloud.io/summary/overall?id=kittu181707_Night-Crew) · [MIT license](LICENSE)
 
@@ -94,4 +94,4 @@ Each call appends one UTF-8 JSON line with a UTC timestamp and run ID to `<runId
 
 Read [setup status](docs/setup-status.md), [target selection and Level 0 owner policy](docs/target-selection.md), [smoke-test observations](docs/smoke-test.md), the [demo plan](docs/demo-script.md) and [contribution guide](CONTRIBUTING.md).
 
-Tirion is the primary coding agent, connected via ChatGPT. Tirion implemented the log, policy layer, tests, build configuration and CI workflow. Codex helped with planning, setup, documentation, review and verification. During setup, Omega recognized Gemini credentials and switched to a live Groq response during a simulated rate limit.
+Tirion is the primary coding agent, connected via ChatGPT. Tirion implemented the log, policy layer, tests, build configuration and CI workflow. Tirion also generated the npm parser through Groq during a ChatGPT quota limit. Codex handled the other adapters and helped with planning, setup, implementation, documentation, review and verification. During setup, Omega recognized Gemini credentials and switched to a live Groq response during a simulated rate limit.
