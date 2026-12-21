@@ -61,7 +61,12 @@ function handlers(ctx: Context, log: RunLog) {
     }
     log.append(event);
     try {
-      if (agent === 'scout') await scout(ctx, action);
+      if (agent === 'scout') {
+        if (!state.active && ctx.overnight && ctx.overnight.now() >= ctx.overnight.until) {
+          throw new Error('Overnight deadline reached with unfinished work');
+        }
+        await scout(ctx, action);
+      }
       const job = state.active;
       if (job) {
         event.itemId = job.receipt.item.id;
@@ -114,6 +119,42 @@ function advance(ctx: Context) {
   ctx.save();
 }
 
+// The journal is authoritative; rewriting this projection also repairs a crash
+// between saving a sample and writing its separate, report-safe history file.
+function observations(ctx: Context) {
+  const dir = join(ctx.directory, ctx.runId);
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, 'observe.jsonl');
+  writeFileSync(file + '.tmp', (ctx.state.observations ?? []).map(sample => JSON.stringify(sample) + '\n').join(''), { mode: 0o600, flush: true });
+  renameSync(file + '.tmp', file);
+}
+
+async function wait(ctx: Context, log: RunLog, observe: boolean) {
+  const clock = ctx.overnight!;
+  ctx.lock.assertUnchanged();
+  const remaining = clock.until - clock.now();
+  if (remaining <= 0) return;
+  log.append({ agent: 'system', itemId: null, stage: 'run', event: 'waiting' });
+  ctx.save();
+  await clock.sleep(Math.min(clock.intervalMs, remaining));
+  ctx.lock.assertUnchanged();
+  // Observe the actual branch, never an item's old base or its proposed head.
+  const head = await ctx.services.git.base();
+  if (observe && ctx.services.measure) {
+    const sample = await ctx.services.measure(head);
+    (ctx.state.observations ??= []).push(sample);
+    ctx.state.after = sample;
+    ctx.save();
+    observations(ctx);
+  }
+  if (!ctx.state.active && head !== ctx.state.base) {
+    ctx.state.base = head;
+    delete ctx.state.baseline;
+    if (!observe) delete ctx.state.queue;
+  }
+  ctx.save();
+}
+
 async function execute(options: Options, journal: Journal, log: RunLog) {
   const { lock, services: { git }, runId } = options;
   lock.assertUnchanged();
@@ -124,10 +165,31 @@ async function execute(options: Options, journal: Journal, log: RunLog) {
   const state: State = previous ?? { base: await git.base(), receipts: [], usage: { prs: 0, merges: 0 } };
   const ctx: Context = { ...options, state, save: () => journal.save(state), record: (r) => record(options, r) };
   const measure = options.services.measure;
-  if (measure) state.before ??= await measure(state.base);
+  const clock = options.overnight;
+  if (measure && !state.before) {
+    state.before = await measure(clock ? await git.base() : state.base);
+    if (clock) (state.observations ??= []).push(state.before);
+  }
   ctx.save();
-  while (state.active || !state.queue || state.queue.length) {
-    if (!state.active && options.maxItems && state.receipts.length >= options.maxItems) break;
+  if (clock) observations(ctx);
+  const expired = () => !!clock && clock.now() >= clock.until;
+  const deadline = (): never => {
+    ctx.save();
+    throw new Error('Overnight deadline reached with unfinished work');
+  };
+  while (clock || state.active || !state.queue || state.queue.length) {
+    lock.assertUnchanged();
+    if (!state.active && expired()) {
+      if (state.checkpoint && state.checkpoint.phase !== 'finished') deadline();
+      break;
+    }
+    const itemLimit = !!options.maxItems && state.receipts.length >= options.maxItems;
+    const prLimit = lock.policy.trust_level > 0 && state.usage.prs >= lock.policy.limits.max_prs_per_night;
+    if (!state.active && itemLimit && !clock) break;
+    if (clock && !state.active && (itemLimit || prLimit)) {
+      await wait(ctx, log, true);
+      continue;
+    }
     if (!state.active && state.queue && await git.base() !== state.base) {
       state.base = await git.base();
       delete state.baseline;
@@ -135,33 +197,77 @@ async function execute(options: Options, journal: Journal, log: RunLog) {
     }
     if (!state.queue) {
       state.queue = await discover(ctx);
+      if (clock) {
+        // discover excludes completed IDs; retain the existing BASE_MOVED retry cap too.
+        state.queue = state.queue.filter(item => state.receipts.filter(r => r.item.id === item.id && r.reason === 'BASE_MOVED').length < 3);
+      }
       ctx.save();
     }
+    if (clock && !state.active && !state.queue.length) {
+      await wait(ctx, log, true);
+      // Refresh both audit and Sonar even if the branch did not move.
+      if (!expired()) delete state.queue;
+      ctx.save();
+      continue;
+    }
+    if (clock && !state.active && expired()) break;
     if (state.checkpoint?.phase !== 'finished') {
-      await orchestrate({ id: runId }, handlers(ctx, log), (checkpoint) => {
-        lock.assertUnchanged();
-        const item = state.active?.receipt.item.id ?? 'discovery';
-        journal.snapshot(item, state.base, checkpoint.nextNodeIds[0] ?? checkpoint.phase, checkpoint);
-        state.checkpoint = checkpoint;
-        ctx.save();
-      }, {
-        model: options.model,
-        async turn(role) {
+      try {
+        await orchestrate({ id: runId }, handlers(ctx, log), (checkpoint) => {
           lock.assertUnchanged();
-          const action = state.selected?.[role];
-          if (action) return { choices: [action], evidence: null, instructions: 'Resume saved decision' };
-          return turn(ctx, role);
-        },
-      }, state.checkpoint);
+          const item = state.active?.receipt.item.id ?? 'discovery';
+          journal.snapshot(item, state.base, checkpoint.nextNodeIds[0] ?? checkpoint.phase, checkpoint);
+          state.checkpoint = checkpoint;
+          ctx.save();
+        }, {
+          model: options.model,
+          async turn(role) {
+            lock.assertUnchanged();
+            const action = state.selected?.[role];
+            if (action) return { choices: [action], evidence: null, instructions: 'Resume saved decision' };
+            return turn(ctx, role);
+          },
+        }, state.checkpoint);
+      } catch (error) {
+        // Only Omega's model-stage failure is retryable. Policy, tools, storage
+        // and service failures must retain their existing fail-closed behavior.
+        if (!clock || !(error instanceof Error) || error.message !== 'Omega stage failed') throw error;
+        log.append({ ...run, event: 'failed', reason: 'INTERRUPTED' });
+        ctx.save();
+        if (expired()) deadline();
+        await wait(ctx, log, false);
+        if (expired()) deadline();
+        log.append({ ...run, event: 'resumed' });
+        continue;
+      }
     }
     advance(ctx);
+    // A previous idle sample is not the final measurement of new work.
+    if (clock) {
+      delete state.after;
+      ctx.save();
+    }
   }
   lock.assertUnchanged();
   if (measure) {
-    state.after ??= await measure(await git.base());
+    if (!clock || !state.after) {
+      state.after ??= await measure(await git.base());
+      if (clock) {
+        (state.observations ??= []).push(state.after);
+        ctx.save();
+        observations(ctx);
+      }
+    }
     const dir = join(options.directory, runId);
     mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, 'measurements.json'), JSON.stringify({ runId, before: state.before, after: state.after }, null, 2) + '\n', { flush: true });
+    writeFileSync(join(dir, 'measurements.json'), JSON.stringify({ runId, before: state.before, after: state.after,
+      ...(clock && { notes: [String(state.queue?.length ?? 0) + ' findings remained unstarted at the end of the window.'] }) }, null, 2) + '\n', { flush: true });
+  }
+  if (clock) {
+    const dir = join(options.directory, runId);
+    mkdirSync(dir, { recursive: true });
+    const pending = { runId, base: state.base, unstarted: (state.queue ?? []).map(item => item.id) };
+    writeFileSync(join(dir, 'unstarted.txt'), JSON.stringify(pending, null, 2) + '\n', { flush: true });
   }
   lock.assertUnchanged();
   log.append({ ...run, event: 'completed' });
@@ -175,6 +281,13 @@ export async function runCrew(options: Options): Promise<Receipt[]> {
   for (const limit of [options.maxItems, options.gateTimeoutMs, options.scoutWindow]) {
     if (limit !== undefined && (!Number.isSafeInteger(limit) || limit < 1)) throw new Error('Invalid run limit');
   }
+  if (options.overnight) {
+    const { until, intervalMs, now, sleep } = options.overnight;
+    if (!Number.isSafeInteger(until) || until < 0 || !Number.isSafeInteger(intervalMs) || intervalMs < 1
+      || typeof now !== 'function' || typeof sleep !== 'function' || !Number.isSafeInteger(now())) {
+      throw new Error('Invalid overnight options');
+    }
+  }
   const journal = new Journal(directory, runId, lock.hash);
   try {
     const log = openRunLog(directory, runId);
@@ -182,6 +295,9 @@ export async function runCrew(options: Options): Promise<Receipt[]> {
       const receipts = await execute(options, journal, log);
       generate(directory, runId);
       return receipts;
+    } catch (error) {
+      if (options.overnight) log.append({ agent: 'system', itemId: null, stage: 'run', event: 'failed', reason: 'INTERRUPTED' });
+      throw error;
     }
     finally { log.close(); }
   } finally { journal.close(); }

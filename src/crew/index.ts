@@ -1,3 +1,5 @@
+import { setTimeout as sleep } from 'node:timers/promises';
+import { forkTransport } from '../adapters/gh.js';
 import { createModel, type ModelRoute } from './models.js';
 import type { ProjectOptions } from '../adapters/project.js';
 import { GitHub } from '../adapters/github.js';
@@ -13,6 +15,9 @@ export interface RunOptions {
   policyPath: string;
   owner: string;
   githubToken?: string;
+  useGitHubCLI?: boolean;
+  expectedPolicyHash?: string;
+  endAt?: string;
   sonarToken?: string;
   tirionPath?: string;
   groqKey?: string;
@@ -26,16 +31,21 @@ export interface RunOptions {
 
 export async function runMaintenance(options: RunOptions) {
   const lock = loadPolicy(options.policyPath);
+  if (options.expectedPolicyHash && options.expectedPolicyHash !== lock.hash) throw new Error('Policy mismatch');
   const { target, trust_level: level } = lock.policy;
-  if (level && (!target.sonar_project_key || !options.githubToken || options.owner !== target.repo.split('/')[0])) {
+  if (level && (!target.sonar_project_key || (!options.githubToken && !options.useGitHubCLI) || options.owner !== target.repo.split('/')[0])) {
     throw new Error('Write runs require the fork owner, a scoped token and a Sonar project');
   }
-  const git = new GitHub(lock, options.owner, options.githubToken);
+  if (options.useGitHubCLI && options.githubToken) throw new Error('Select one GitHub credential source');
+  const git = new GitHub(lock, options.owner, options.githubToken, options.useGitHubCLI ? forkTransport(lock) : fetch);
   const sonar = new Sonar(target.sonar_project_key ?? '', options.sonarToken);
   const docker = new Sandbox(undefined, options.project);
   return runCrew({
     lock, directory: options.directory, runId: options.runId,
     model: createModel(options.models),
+    ...(options.endAt !== undefined && { overnight: {
+      until: Date.parse(options.endAt), intervalMs: 5 * 60000, now: Date.now, sleep: (ms: number) => sleep(ms),
+    } }),
     ...(options.scoutWindow !== undefined && { scoutWindow: options.scoutWindow }),
     ...(options.maxItems !== undefined && { maxItems: options.maxItems }),
     ...(options.gateTimeoutMs !== undefined && { gateTimeoutMs: options.gateTimeoutMs }),

@@ -50,7 +50,7 @@ console.table(results.map(({ item, verdict, reason }) => ({ id: item.id, verdict
 
 Set `FORK_OWNER` to the fork owner's login and supply at least one matching model name and API key from [.env.example](../.env.example). Run with `node --env-file=.env` and your module path. The example offers Gemini first and Groq as fallback when both are configured. It passes no GitHub write credential. For write runs supply `githubToken` explicitly. Model calls consume provider quota and may incur charges. The selected providers can receive finding metadata, bounded changed lines and check summaries. Use only repositories appropriate for those services.
 
-`maxItems` caps processed items without naming packages. Omitting it processes the queue. `scoutWindow` defaults to 12 and draws from both sources when the queue exceeds that size. `gateTimeoutMs` defaults to five minutes for the PR. The owner policy sets the post-merge wait. See [project options](adapters.md) for build and test settings. Tirion uses its configured profile. `tirionPath` selects an executable. For an isolated Groq worker, pass both `groqKey` and `tirionModel`. This API call does not schedule a six-hour run.
+`maxItems` caps processed items without naming packages. Omitting it processes the queue. `scoutWindow` defaults to 12 and draws from both sources when the queue exceeds that size. `gateTimeoutMs` defaults to five minutes for the PR. The owner policy sets the post-merge wait. See [project options](adapters.md) for build and test settings. Tirion uses its configured profile. `tirionPath` selects an executable. For an isolated Groq worker, pass both `groqKey` and `tirionModel`. See [overnight readiness](overnight.md) for the separate scheduled launch and preflight.
 
 ## Recovery and evidence
 

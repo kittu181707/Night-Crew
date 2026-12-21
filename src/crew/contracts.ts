@@ -29,6 +29,7 @@ export interface Options {
   maxItems?: number;
   gateTimeoutMs?: number;
   scoutWindow?: number;
+  overnight?: { until: number; intervalMs: number; now: () => number; sleep: (ms: number) => Promise<void> };
 }
 export interface Receipt {
   item: WorkItem;
@@ -64,6 +65,7 @@ export interface State {
   queue?: WorkItem[];
   before?: Measurement;
   after?: Measurement;
+  observations?: Measurement[];
   baseline?: TestCounts;
   active?: Job;
   selected?: Partial<Record<Role, string>>;
