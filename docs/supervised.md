@@ -1,5 +1,9 @@
 # Supervised fork trials
 
+## Earlier evidence
+
+The earlier [Level 1 trials](level-one-trial.md) have separate IDs. `level-one` was interrupted and `level-one-b` opened PRs [#1](https://github.com/kittu181707/night-crew-highlightjs/pull/1) and [#2](https://github.com/kittu181707/night-crew-highlightjs/pull/2). Each is a supervised trial, not qualifying unattended evidence. Neither PR came from the trials below. The [isolated rollback test](rollback.md) used a deliberately staged local fault.
+
 ## JavaScript S8786, Level 1
 
 Each invocation used one eligible finding, `sonar-088e055130cb0479` at `src/languages/brainfuck.js` line 24 on `bf225cfc7947021900c3cc6b67af2bd0de716535`. The trial driver restricts discovery to that ID, leaves all approvals to the crew and records the proposed patch before review. Each policy lives under `policies/trials`. The matching journal, receipt, trace and report live under `runs`.

@@ -8,6 +8,8 @@ Night Crew is an overnight maintenance crew for GitHub repositories. Each propos
 
 **Under development.** The event log, [policy layer](docs/policy.md) and [service adapters](docs/adapters.md) are implemented. The policy layer includes deterministic checks and adversarial unit tests. The [setup checks](docs/smoke-test.md) are complete. The [six Omega agents](docs/crew.md) choose actions from live evidence, record decisions and resume from local checkpoints. See the [read-only run](runs/omega-review/) for a model-selected queue with no package filter. The [two-item Level 1 trial](docs/level-one-trial.md) includes the interrupted first attempt and both verified fork PRs. The [offline Morning Report](docs/reports.md) is available. The [rollback test](docs/rollback.md) and [overnight preflight](docs/overnight.md) are available. The six-hour run is still pending.
 
+**December 21 readiness update.** [Supervised trial evidence](docs/supervised.md) records three deferred source trials, a dependency trial that stopped before merge, two passing Omega route probes and a failed headless Tirion probe. The [preflight](runs/preflight.json) checks the fork. Check [host readiness](docs/overnight.md#windows-launch-checklist) separately before launch.
+
 [Repository](https://github.com/kittu181707/Night-Crew) · [SonarQube Cloud dashboard](https://sonarcloud.io/summary/overall?id=kittu181707_Night-Crew) · [MIT license](LICENSE)
 
 ## Try a read-only review
