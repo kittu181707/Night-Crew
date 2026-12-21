@@ -1,0 +1,11 @@
+{
+  "runId": "trial-host-tirion",
+  "kind": "supervised trial, not qualifying unattended evidence",
+  "started": "2026-12-21T13:24:08.726Z",
+  "probe": "Tirion --prompt with isolated workspace, no tools and a random challenge",
+  "valid": false,
+  "exitCode": 1,
+  "error": "Rate or usage limit indicated",
+  "ms": 66841,
+  "at": "2026-12-21T13:25:15.567Z"
+}

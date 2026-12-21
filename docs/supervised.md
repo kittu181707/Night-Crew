@@ -36,3 +36,7 @@ Two Tirion proposal calls failed after 63,653 and 64,696 ms. The adapter records
 Gemini stays first and Groq second. The four fork trials used Groq alone for Omega. In order the three source traces recorded 2, 4 and 4 requests, and the dependency trace recorded 9. All 19 HTTP responses were 200. Tirion made four separate worker invocations, two of which failed. Its provider usage is separate from the Omega counts.
 
 The mean of 4.75 Omega requests per item would imply 95 requests at 20 starts. Repeating the dependency trial's nine requests at every start would use 180. These are scenarios, not limits. The trials constrained Scout to one choice. A larger queue can add a Scout call, and a successful proposal can add a merge decision. Retries and provider fallback can add more. No route probe establishes daily quota, token availability, price or sustained uptime.
+
+## Windows worker check
+
+[trial-host-tirion](../runs/trial-host-tirion) — supervised trial, not qualifying unattended evidence. The isolated, tool-free `tirion --prompt` challenge exited 1 after 66,841 ms with a rate or usage limit indication. This does not establish the cause of the earlier two failed edits. Headless readiness failed. No second profile or manual substitute was used. See the [Windows checklist](overnight.md#windows-launch-checklist) before launch.

@@ -20,6 +20,18 @@ In PowerShell 7, run `./scripts/qualify.ps1` from a clean checkout after CI and 
 
 During verification the retry parser attracted a TypeScript S8786 finding even though the gate passed. The parser now trims leading spaces after matching the error prefix. A long-whitespace regression test exercises this path. The target JavaScript finding remains separate and unresolved.
 
+## Windows launch checklist
+
+Run these checks on the actual launch machine. A successful repository check alone cannot establish host readiness. Keep any supervised probe separate from the scheduled run.
+
+1. Plug in the charger, verify AC in Windows, keep the lid open and leave the user session signed in. Set plugged-in sleep to Never for the window. Confirm `sleepSecondsAC` is zero. The wrapper requests wakefulness while running. It cannot prevent a lid close, power loss or forced restart.
+2. Review Windows Update in Settings for pending restarts and make sure active hours or a pause cover the full window. Registry values are advisory and cannot guarantee that a managed device will stay up.
+3. Build first. Within one hour of launch run `node --env-file=.env scripts/headless.js trial-host-$(Get-Date -Format yyyyMMddHHmmss)` in PowerShell. It sends one random challenge through the local Tirion profile with tools disabled. Require exit zero and a valid response. Record its unique ID as a supervised trial, not qualifying unattended evidence. Verify the selected profile if using overrides. A version check cannot verify a signed-in worker.
+4. Run `./scripts/windows-readiness.ps1`. Require AC, no scheduled restart, sleep disabled, Docker engine reachable and a recent successful probe. Investigate missing values manually. Check free drive space and Docker Desktop's storage for the image, multiple fresh clones and logs. Disk consumption can change during a run.
+5. Run a fresh `scripts/nightly.js check` using the chosen date below and read the actual result. Verify GitHub and Sonar status, sole write access during the window, reliable network and sufficient provider capacity. A preflight cannot guarantee future quota, connectivity, session validity or absence of concurrent pushes.
+
+The [December 21 probe](../runs/trial-host-tirion/result.json) failed. The [host snapshot](../runs/trial-host-tirion/windows.json) showed battery operation and three-minute sleep timers. Resolve those conditions and obtain fresh worker evidence before starting.
+
 ## Check without launching
 
 Use the ignored local `.env`. Set `FORK_OWNER`, `SONAR_TOKEN` and at least one configured model and key pair as described in [Running the crew](crew.md). The frozen policy owns the target project key. The launcher uses the configured Tirion profile. Set `TIRION_PATH` to override the executable or `TIRION_GROQ_MODEL` with `GROQ_API_KEY` to use a separate Groq profile. For GitHub, supply a fork-only fine-grained token or use an authenticated `gh` login with push permission. The CLI transport allows only the fork and operations needed by the adapters. Never give the worker a GitHub credential.
