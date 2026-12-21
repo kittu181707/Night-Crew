@@ -52,8 +52,7 @@ export class GitHub {
     return (await this.request(this.root + '/git/ref/heads/' + branch.parse(name), ref.nullable(), 'GET', undefined, true))?.object.sha;
   }
 
-  async file(at: string, path: string) {
-    ensure(safePath(path));
+  private async files(at: string) {
     let tree = this.trees.get(sha.parse(at));
     if (!tree) {
       const entry = z.object({ mode: z.string(), path: z.string(), sha });
@@ -62,7 +61,16 @@ export class GitHub {
       tree = new Map(data.tree.filter((e) => e.mode === '100644').map((e) => [e.path, e.sha]));
       this.trees.set(at, tree);
     }
-    const id = tree.get(path);
+    return tree;
+  }
+
+  async has(at: string, path: string) {
+    return (await this.files(at)).has(path);
+  }
+
+  async file(at: string, path: string) {
+    ensure(safePath(path));
+    const id = (await this.files(at)).get(path);
     ensure(!!id);
     const blob = await this.request(this.root + '/git/blobs/' + id, z.object({
       sha, size: z.number().int().min(0).max(1048576), encoding: z.literal('base64'), content: z.string(),

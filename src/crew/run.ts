@@ -5,7 +5,8 @@ import { Journal } from '../state/journal.js';
 import { openRunLog, type RunLog, type RunEventInput } from '../state/run-log.js';
 import { merge } from './merge.js';
 import { orchestrate, type Role } from './omega.js';
-import { scout, screen, fix, verify } from './steps.js';
+import { turn } from './decisions.js';
+import { discover, scout, screen, fix, verify } from './steps.js';
 import type { Context, Options, Job, Receipt, State } from './contracts.js';
 
 const stages = { scout: 'scout', triage: 'triage', fixer: 'fix', verifier: 'verify', merger: 'merge', reporter: 'report' } as const;
@@ -51,18 +52,28 @@ function describeStage(event: RunEventInput, job: Job) {
 
 function handlers(ctx: Context, log: RunLog) {
   const { state, lock } = ctx;
-  const bind = (agent: Role, work: (job: Job) => void | Promise<void>) => async () => {
+  const bind = (agent: Role, work: (job: Job, action: string) => void | Promise<void>) => async (action: string, constrained: boolean) => {
     lock.assertUnchanged();
     const event: RunEventInput = { agent, itemId: state.active?.receipt.item.id ?? null, stage: stages[agent], event: 'started' };
+    if (action === 'skip' || action === 'empty') {
+      log.append({ ...event, event: 'skipped' });
+      return;
+    }
     log.append(event);
     try {
-      if (agent === 'scout') await scout(ctx);
+      if (agent === 'scout') await scout(ctx, action);
       const job = state.active;
       if (job) {
         event.itemId = job.receipt.item.id;
         if (agent === 'fixer' && !job.receipt.verdict) job.receipt.author = { id: agent, role: agent };
         if (agent === 'verifier' && !job.receipt.verdict) job.receipt.verifier = { id: agent, role: agent };
-        await work(job);
+        const selected = state.selected ??= {};
+        if (!selected[agent]) {
+          selected[agent] = action;
+          (job.receipt.decisions ??= []).push({ role: agent, action, source: constrained ? 'constraint' : 'model', at: new Date().toISOString() });
+          ctx.save();
+        }
+        await work(job, action);
         describeStage(event, job);
       } else event.event = 'completed';
       lock.assertUnchanged();
@@ -74,10 +85,10 @@ function handlers(ctx: Context, log: RunLog) {
   };
   return {
     scout: bind('scout', () => {}),
-    triage: bind('triage', (job) => screen(ctx, job)),
-    fixer: bind('fixer', (job) => fix(ctx, job)),
-    verifier: bind('verifier', (job) => verify(ctx, job)),
-    merger: bind('merger', (job) => merge(ctx, job)),
+    triage: bind('triage', (job, action) => screen(ctx, job, action)),
+    fixer: bind('fixer', (job, action) => fix(ctx, job, action)),
+    verifier: bind('verifier', (job, action) => verify(ctx, job, action)),
+    merger: bind('merger', (job, action) => merge(ctx, job, action)),
     reporter: bind('reporter', (job) => report(ctx, job)),
   };
 }
@@ -85,6 +96,7 @@ function handlers(ctx: Context, log: RunLog) {
 function advance(ctx: Context) {
   const { state } = ctx;
   delete state.checkpoint;
+  delete state.selected;
   if (state.active?.retry) {
     delete state.active.receipt.reason;
     delete state.active.receipt.verdict;
@@ -115,10 +127,15 @@ async function execute(options: Options, journal: Journal, log: RunLog) {
   if (measure) state.before ??= await measure(state.base);
   ctx.save();
   while (state.active || !state.queue || state.queue.length) {
+    if (!state.active && options.maxItems && state.receipts.length >= options.maxItems) break;
     if (!state.active && state.queue && await git.base() !== state.base) {
       state.base = await git.base();
       delete state.baseline;
       delete state.queue;
+    }
+    if (!state.queue) {
+      state.queue = await discover(ctx);
+      ctx.save();
     }
     if (state.checkpoint?.phase !== 'finished') {
       await orchestrate({ id: runId }, handlers(ctx, log), (checkpoint) => {
@@ -127,6 +144,14 @@ async function execute(options: Options, journal: Journal, log: RunLog) {
         journal.snapshot(item, state.base, checkpoint.nextNodeIds[0] ?? checkpoint.phase, checkpoint);
         state.checkpoint = checkpoint;
         ctx.save();
+      }, {
+        model: options.model,
+        async turn(role) {
+          lock.assertUnchanged();
+          const action = state.selected?.[role];
+          if (action) return { choices: [action], evidence: null, instructions: 'Resume saved decision' };
+          return turn(ctx, role);
+        },
       }, state.checkpoint);
     }
     advance(ctx);
@@ -147,6 +172,9 @@ async function execute(options: Options, journal: Journal, log: RunLog) {
 
 export async function runCrew(options: Options): Promise<Receipt[]> {
   const { directory, runId, lock } = options;
+  for (const limit of [options.maxItems, options.gateTimeoutMs, options.scoutWindow]) {
+    if (limit !== undefined && (!Number.isSafeInteger(limit) || limit < 1)) throw new Error('Invalid run limit');
+  }
   const journal = new Journal(directory, runId, lock.hash);
   try {
     const log = openRunLog(directory, runId);

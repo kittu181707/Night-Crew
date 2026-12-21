@@ -6,6 +6,18 @@ import type { Pull } from '../src/adapters/github.js';
 import type { Options, Services } from '../src/crew/contracts.js';
 import { counts, policy, shaA, shaB, sonar, source } from './policy-fixtures.js';
 
+export function modelFor(select: (role: string, actions: string[], evidence: unknown) => string): Options['model'] {
+  return {
+    id: 'test', supports: ['text'],
+    async generate(request) {
+      const data = JSON.parse(String(request.messages.at(-1)?.content));
+      return { content: select(request.agent.id, data.allowedActions, data.evidence) };
+    },
+  };
+}
+
+export const firstChoice = modelFor((_, choices) => choices[0]!);
+
 export function fixture(t: TestContext, level = 1) {
   const directory = mkdtempSync(join(tmpdir(), 'crew-test-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
@@ -41,6 +53,6 @@ export function fixture(t: TestContext, level = 1) {
     docker: { audit: async () => [], refresh: async () => '', test: async () => { calls.tests++; return counts; } },
     tirion: { edit: async () => { calls.fixes++; return source.after!; } },
   };
-  const options: Options = { directory, runId: 'trial', lock: { policy: config, hash: 'f'.repeat(64), assertUnchanged() {} }, services };
+  const options: Options = { model: firstChoice, directory, runId: 'trial', lock: { policy: config, hash: 'f'.repeat(64), assertUnchanged() {} }, services };
   return { options, services, remote, calls };
 }

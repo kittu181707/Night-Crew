@@ -28,22 +28,24 @@ test('Tirion sees a single declaration or source, never a Git workspace or scrip
   const dirs: string[] = [];
   const worker = new Tirion('example', async ({ cwd, args, input }) => {
     dirs.push(cwd!);
+    assert.equal(args[args.indexOf('--build-base-model') + 1], 'example-model');
     assert.ok(args.includes('fail-on-ask') && args.includes('--no-subagents'));
     if (input!.includes('package.json')) {
       assert.ok(!input!.includes('scripts') && input!.includes('^1.2.3'));
       return reply('{"library":"^1.2.4"}');
     }
     return reply('ok');
-  }, 'local');
-  assert.equal(await worker.edit(policy(), dependency, changes.before!, 1), changes.after);
-  assert.equal(await worker.edit(policy(), sonar, 'old', 2), 'ok');
+  }, 'local', 'example-model');
+  assert.equal(await worker.edit(policy(), dependency, changes.before!, 1, 'Preserve format.'), changes.after);
+  assert.equal(await worker.edit(policy(), sonar, 'old', 2, 'Preserve format.'), 'ok');
   assert.ok(dirs.every((dir) => !existsSync(dir)));
 });
 
 test('Tirion failures, no-op edits, extras and incorrect changes never escape', async () => {
+  assert.throws(() => new Tirion('example', undefined, 'local'), /Specify the Tirion model/);
   const worker = new Tirion();
-  await assert.rejects(worker.edit(policy({ trust_level: 0 }), sonar, '', 1));
-  await assert.rejects(worker.edit(policy(), dependency, '{}', 1));
+  await assert.rejects(worker.edit(policy({ trust_level: 0 }), sonar, '', 1, 'Preserve format.'));
+  await assert.rejects(worker.edit(policy(), dependency, '{}', 1, 'Preserve format.'));
   const cases: Run[] = [
     async () => complete,
     async () => ({ code: 1, stdout: 'private diagnostics' }),
@@ -51,9 +53,9 @@ test('Tirion failures, no-op edits, extras and incorrect changes never escape', 
     async ({ cwd }) => { writeFileSync(join(cwd!, 'extra'), 'oops'); return complete; },
   ];
   for (const execute of cases) {
-    await assert.rejects(new Tirion('example', execute).edit(policy(), sonar, 'old', 3), { message: 'Tirion proposal failed' });
+    await assert.rejects(new Tirion('example', execute).edit(policy(), sonar, 'old', 3, 'Preserve format.'), { message: 'Tirion proposal failed' });
   }
-  await assert.rejects(new Tirion('example', cases[0]).edit(policy(), dependency, dependencyChanges()[0]!.before!, 1));
+  await assert.rejects(new Tirion('example', cases[0]).edit(policy(), dependency, dependencyChanges()[0]!.before!, 1, 'Preserve format.'));
 });
 
 test('process wrapper uses pipes, excludes keys, returns nonzero exit and rejects spawn failure', async () => {
@@ -69,6 +71,8 @@ test('Docker uses different disposable volumes and offline build and test, never
     calls.push(cmd);
     const args = cmd.args;
     if (args.includes('outdated')) return { code: 1, stdout: outdated };
+    if (args.includes('ls-files')) return { code: 0, stdout: 'package-lock.json\0test/main.js' };
+    if (args.at(-1) === 'package.json') return { code: 0, stdout: '{"scripts":{"build":"tsc","test":"mocha"}}' };
     if (args.includes('rev-parse')) return { code: 0, stdout: shaA };
     if (args.at(-1) === 'test') return { code: 0, stdout: ' 42 passing (5s)\n 2 pending\n' };
     return { code: 0, stdout: '70' };
@@ -93,6 +97,8 @@ test('Docker rejects bad refs, moved heads, failed commands and malformed tests,
     let cleaned = false;
     const sandbox = new Sandbox(async ({ args }) => {
       if (args[1] === 'rm') cleaned = true;
+      if (args.includes('ls-files')) return { code: 0, stdout: 'package-lock.json\0test/main.js' };
+      if (args.at(-1) === 'package.json') return { code: 0, stdout: '{"scripts":{"test":"mocha"}}' };
       if (args.includes(fail)) return { code: fail === 'rev-parse' ? 0 : 1, stdout: 'bad' };
       return { code: 0, stdout: shaA };
     });

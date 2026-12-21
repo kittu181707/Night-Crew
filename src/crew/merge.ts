@@ -24,7 +24,7 @@ async function squash(ctx: Context, job: Job) {
     { action: 'merge', usage: ctx.state.usage });
   if (!check.ok) return stop(r, check.reason, 'refused');
   try {
-    r.gate = await sonar.gate(pr.number, pr.head.sha, 300000);
+    r.gate = await sonar.gate(pr.number, pr.head.sha, ctx.gateTimeoutMs ?? 300000);
     if (!verifyGate(pr.head.sha, r.gate).ok) return stop(r, 'GATE_FAILED');
   } catch { return stop(r, 'GATE_FAILED'); }
   ctx.lock.assertUnchanged();
@@ -53,9 +53,10 @@ async function watch(ctx: Context, r: Receipt, merged: string) {
   stop(r, 'GATE_FAILED', 'reverted');
 }
 
-export async function merge(ctx: Context, job: Job) {
+export async function merge(ctx: Context, job: Job, action: string) {
   const r = job.receipt;
   if (ctx.lock.policy.trust_level !== 2 || r.verdict !== 'pr_open') return;
+  if (!job.merging && action !== 'merge') return stop(r, 'AGENT_DEFERRED', 'needs_human');
   if (!evidence(ctx, r)) return stop(r, 'REFUSED_BY_TRIAGE', 'refused');
   if (!r.merged) {
     const merged = await squash(ctx, job);

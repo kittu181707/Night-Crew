@@ -100,14 +100,30 @@ test('Sonar pages by project and never forwards issue descriptions', async () =>
 
 test('Sonar pins both ends of PR reads, counts new issues and pins branch analysis ID', async () => {
   const { cloud, calls } = mock([listing, gate, { paging }, listing,
-    { analyses: [{ revision: shaB, key: 'analysis' }] }, { projectStatus: { status: 'ERROR' } }]);
+    { analyses: [{ revision: shaB, key: 'analysis' }] }, { projectStatus: { status: 'ERROR' } }, {}, { analyses: [{ revision: shaB, key: 'analysis' }] }]);
   assert.deepEqual(await cloud.gate(7, shaA, 1000), { head: shaA, status: 'OK', newIssues: 2 });
   assert.match(calls[2]!.path, /pullRequest=7/);
   assert.equal((await cloud.gate('main', shaB, 1000)).status, 'ERROR');
-  assert.match(calls.at(-1)!.path, /analysisId=analysis/);
+  assert.match(calls.at(-3)!.path, /analysisId=analysis/);
   for (const data of [[listing], [listing, gate, { paging }, { pullRequests: [] }], [{ analyses: [] }]]) {
     await assert.rejects(mock(data).cloud.gate(data.length === 1 && 'analyses' in data[0]! ? 'main' : 7,
       data.length === 1 ? shaB : shaA, 15));
   }
   await assert.rejects(mock([]).cloud.gate(7, shaA, 1000, AbortSignal.abort()));
+});
+
+test('main measurements must belong to one stable analysis and unknown is never zero', async () => {
+  const snapshot = { analyses: [{ revision: shaA, key: 'analysis' }] };
+  const measured = (value: string) => ({ component: { measures: [{ metric:'new_violations', periods:[{index:1,value}] }] } });
+  for (const value of ['0','9','-1','invalid']) {
+    const { cloud, calls } = mock([snapshot, gate, measured(value), snapshot]);
+    const result = await cloud.gate('main', shaA, 1000);
+    assert.equal(result.newIssues, /^\d+$/.test(value) ? Number(value) : null);
+    assert.match(calls[2]!.path, /metricKeys=new_violations/);
+  }
+  const changed = { analyses: [{ revision: shaA, key:'later' }] };
+  await assert.rejects(mock([snapshot, gate, measured('0'), changed]).cloud.gate('main', shaA, 30));
+  const { github } = mock([tree]);
+  assert.equal(await github.has(shaA,source.path), true);
+  assert.equal(await github.has(shaA,'package-lock.json'), false);
 });

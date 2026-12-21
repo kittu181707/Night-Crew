@@ -1,4 +1,5 @@
-import type { AgentWorkflowCheckpoint } from '@future-agi/omega-core';
+import type { Role } from './omega.js';
+import type { AgentWorkflowCheckpoint, ModelProvider } from '@future-agi/omega-core';
 import type { GitHub } from '../adapters/github.js';
 import type { Sonar } from '../adapters/sonar.js';
 import type { Attempt, Tirion } from '../adapters/tirion.js';
@@ -14,7 +15,7 @@ export interface Measurement {
 }
 export interface Services {
   measure?(sha: string): Promise<Measurement>;
-  git: Pick<GitHub, 'base' | 'head' | 'file' | 'find' | 'prepare' | 'publish' | 'diff' | 'open' | 'merge' | 'revert' | 'matches'>;
+  git: Partial<Pick<GitHub, 'has'>> & Pick<GitHub, 'base' | 'head' | 'file' | 'find' | 'prepare' | 'publish' | 'diff' | 'open' | 'merge' | 'revert' | 'matches'>;
   sonar: Pick<Sonar, 'scout' | 'gate'>;
   docker: Pick<Sandbox, 'audit' | 'refresh' | 'test'>;
   tirion: Pick<Tirion, 'edit'>;
@@ -24,8 +25,10 @@ export interface Options {
   runId: string;
   lock: LockedPolicy;
   services: Services;
-  /** Optional subset of the direct dependencies discovered in this run. */
-  dependencies?: readonly string[];
+  model: ModelProvider;
+  maxItems?: number;
+  gateTimeoutMs?: number;
+  scoutWindow?: number;
 }
 export interface Receipt {
   item: WorkItem;
@@ -36,6 +39,7 @@ export interface Receipt {
   verdict?: 'refused' | 'failed' | 'needs_human' | 'pr_open' | 'merged' | 'reverted' | 'read_only';
   reason?: Reason;
   attempts: { n: Attempt; strategy: string; result?: Reason | 'pass' }[];
+  decisions?: { role: Role; action: string; source: 'model' | 'constraint'; at: string }[];
   author?: AgentIdentity;
   verifier?: AgentIdentity;
   head?: string;
@@ -62,6 +66,7 @@ export interface State {
   after?: Measurement;
   baseline?: TestCounts;
   active?: Job;
+  selected?: Partial<Record<Role, string>>;
   receipts: Receipt[];
   usage: { prs: number; merges: number };
   checkpoint?: AgentWorkflowCheckpoint;

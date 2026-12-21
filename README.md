@@ -6,7 +6,7 @@ The dependency PR is green. Did the fix pass the original tests, or did the agen
 
 Night Crew is an overnight maintenance crew for GitHub repositories. Each proposed change comes with a receipt you can open in the morning to see what changed, which tests ran and why the crew accepted or refused it.
 
-**Under development.** The event log, [policy layer](docs/policy.md) and [service adapters](docs/adapters.md) are implemented. The policy layer includes deterministic checks and adversarial unit tests. The [setup checks](docs/smoke-test.md) are complete. The [six Omega agents](docs/crew.md) now produce JSON receipts and resume from local checkpoints. The [two-item Level 1 trial](docs/level-one-trial.md) includes the interrupted first attempt and both verified fork PRs. The [offline Morning Report](docs/reports.md) is available. The one-command dry run and six-hour run are still pending.
+**Under development.** The event log, [policy layer](docs/policy.md) and [service adapters](docs/adapters.md) are implemented. The policy layer includes deterministic checks and adversarial unit tests. The [setup checks](docs/smoke-test.md) are complete. The [six Omega agents](docs/crew.md) choose actions from live evidence, record decisions and resume from local checkpoints. See the [read-only run](runs/omega-review/) for a model-selected queue with no package filter. The [two-item Level 1 trial](docs/level-one-trial.md) includes the interrupted first attempt and both verified fork PRs. The [offline Morning Report](docs/reports.md) is available. The one-command dry run and six-hour run are still pending.
 
 [Repository](https://github.com/kittu181707/Night-Crew) · [SonarQube Cloud dashboard](https://sonarcloud.io/summary/overall?id=kittu181707_Night-Crew) · [MIT license](LICENSE)
 
@@ -16,12 +16,12 @@ Omega coordinates six roles on a fork you control.
 
 | Role | Responsibility |
 | --- | --- |
-| Scout | Find open SonarQube issues and outdated dependencies. |
+| Scout | Prioritize live SonarQube findings and outdated dependencies. |
 | Triage | Check each finding against your policy and explain refusals. |
 | Fixer | Ask Tirion to prepare the patch and record each attempt. |
 | Verifier | Independently inspect the diff, run tests and check SonarQube. |
 | Merger | Check the receipt before merging and monitor `main` afterward. |
-| Reporter | Build an offline Morning Report from receipts and logs. |
+| Reporter | Select the emphasis for each receipt in the offline Morning Report. |
 
 Suppose a patch update passes CI but removes an assertion. The Verifier rejects the diff before it reaches the Merger. The receipt shows the missing assertion alongside the passing test output, so you can see why the PR stopped.
 
@@ -94,4 +94,4 @@ Each call appends one UTF-8 JSON line with a UTC timestamp and run ID to `<runId
 
 Read [setup status](docs/setup-status.md), [target selection and Level 0 owner policy](docs/target-selection.md), [smoke-test observations](docs/smoke-test.md), the [demo plan](docs/demo-script.md) and [contribution guide](CONTRIBUTING.md).
 
-Tirion is the primary coding agent, connected via ChatGPT. Tirion implemented the log, policy layer, tests, build configuration and CI workflow. Tirion used Groq during a ChatGPT quota limit to draft the npm parser, Omega runner, journal, merger, report summary and tests, and to propose the live dependency changes. Codex built the remaining adapters, wired the crew, corrected and tested the generated code and handled setup, documentation and verification. During setup, Omega recognized Gemini credentials and switched to a live Groq response during a simulated rate limit.
+Tirion is the primary coding agent, connected via ChatGPT. Tirion implemented the log, policy layer, tests, build configuration and CI workflow. Tirion used Groq during a ChatGPT quota limit to draft the npm parser, Omega runner, journal, merger, report summary, model routing, agent decisions, project detection, test parsers and tests, and to propose the live dependency changes. Codex built the remaining adapters, wired the crew, corrected and tested the generated code and handled setup, documentation and verification. During setup, Omega recognized Gemini credentials and switched to a live Groq response during a simulated rate limit.

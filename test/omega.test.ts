@@ -5,27 +5,29 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AgentWorkflowCheckpoint } from '@future-agi/omega-core';
 import { orchestrate, roles, type Role } from '../src/crew/omega.js';
+import { firstChoice } from './crew-fixture.js';
 import { Journal } from '../src/state/journal.js';
 
 test('Omega persists each stage and runs only remaining tool scopes after a resume', async () => {
   const calls: Role[] = [];
   const snapshots: AgentWorkflowCheckpoint[] = [];
   const handlers = Object.fromEntries(roles.map((role) => [role, async () => { calls.push(role); }])) as Record<Role, () => Promise<void>>;
+  const session = { model: firstChoice, async turn() { return { instructions: 'Choose', choices: ['work','hold'], evidence: {} }; } };
   const input = { id: 'restart' };
-  await orchestrate(input, handlers, (snapshot) => snapshots.push(snapshot));
+  await orchestrate(input, handlers, (snapshot) => snapshots.push(snapshot), session);
   assert.deepEqual([...calls], roles);
   for (const [index, role] of roles.entries()) {
     const checkpoint = snapshots.find((cp) => cp.nextNodeIds[0] === role);
     assert.ok(checkpoint);
     calls.length = 0;
-    await orchestrate(input, handlers, () => {}, JSON.parse(JSON.stringify(checkpoint)));
+    await orchestrate(input, handlers, () => {}, session, JSON.parse(JSON.stringify(checkpoint)));
     assert.deepEqual(calls, roles.slice(index));
   }
   const failure = new Error('verification interrupted');
   handlers.verifier = async () => { throw failure; };
   calls.length = 0;
   snapshots.length = 0;
-  await assert.rejects(orchestrate(input, handlers, (snapshot) => snapshots.push(snapshot)), failure);
+  await assert.rejects(orchestrate(input, handlers, (snapshot) => snapshots.push(snapshot), session), failure);
   assert.deepEqual(calls, ['scout', 'triage', 'fixer']);
   assert.deepEqual(snapshots.at(-1)?.nextNodeIds, ['verifier']);
 });

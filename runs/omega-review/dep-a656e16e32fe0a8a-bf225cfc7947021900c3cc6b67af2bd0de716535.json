@@ -1,0 +1,35 @@
+{
+  "item": {
+    "class": "dependency_bumps",
+    "name": "@rollup/plugin-node-resolve",
+    "current": "16.0.3",
+    "wanted": "16.1.0",
+    "id": "dep-a656e16e32fe0a8a"
+  },
+  "policyHash": "bcbfacc858ecbfabd7bd274b151c1c5921413715c7b40a25372838f735e9ab84",
+  "base": "bf225cfc7947021900c3cc6b67af2bd0de716535",
+  "started": "2026-12-21T09:22:53.894Z",
+  "attempts": [],
+  "decisions": [
+    {
+      "role": "scout",
+      "action": "dep-a656e16e32fe0a8a",
+      "source": "model",
+      "at": "2026-12-21T09:22:53.897Z"
+    },
+    {
+      "role": "triage",
+      "action": "proceed",
+      "source": "model",
+      "at": "2026-12-21T09:22:54.512Z"
+    },
+    {
+      "role": "reporter",
+      "action": "overview",
+      "source": "model",
+      "at": "2026-12-21T09:22:54.838Z"
+    }
+  ],
+  "verdict": "read_only",
+  "ended": "2026-12-21T09:22:54.840Z"
+}

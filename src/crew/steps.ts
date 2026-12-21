@@ -12,35 +12,38 @@ export function stop(receipt: Receipt, reason: Reason, verdict: Receipt['verdict
   if (last && !last.result) last.result = reason;
 }
 
-async function discover(ctx: Context) {
-  const { services: { git, docker, sonar }, state, lock: { policy }, dependencies } = ctx;
+export async function discover(ctx: Context) {
+  const { services: { git, docker, sonar }, state, lock: { policy } } = ctx;
   const items: WorkItem[] = [];
-  if (policy.classes.dependency_bumps.enabled || dependencies) {
+  if (policy.classes.dependency_bumps.enabled && (!git.has || await git.has(state.base, 'package-lock.json'))) {
     const results = await docker.audit(await git.file(state.base, 'package.json'), await git.file(state.base, 'package-lock.json'));
     for (const item of results) {
-      if (item.class === 'dependency_bumps' && (!dependencies || dependencies.includes(item.name))) items.push(item);
+      if (item.class === 'dependency_bumps') items.push(item);
     }
   }
-  if (!dependencies && policy.target.sonar_project_key && policy.classes.sonar_fixes.enabled) items.push(...await sonar.scout());
+  if (policy.target.sonar_project_key && policy.classes.sonar_fixes.enabled) items.push(...await sonar.scout());
   const completed = new Set(state.receipts.filter((r) => r.reason !== 'BASE_MOVED').map((r) => r.item.id));
   return items.filter((item) => !completed.has(item.id));
 }
 
-export async function scout(ctx: Context) {
+export async function scout(ctx: Context, action: string) {
   const { state } = ctx;
   state.queue ??= await discover(ctx);
   if (state.active) return;
-  const item = state.queue.shift();
+  const index = state.queue.findIndex((candidate) => candidate.id === action);
+  if (index < 0 && state.queue.length) throw new Error('Unknown candidate');
+  const [item] = state.queue.splice(index, 1);
   if (!item) return;
   state.active = { receipt: { item, policyHash: ctx.lock.hash, base: state.base, started: new Date().toISOString(), attempts: [] } };
   ctx.save();
 }
 
-export async function screen(ctx: Context, job: Job) {
+export async function screen(ctx: Context, job: Job, action: string) {
   const { receipt: r } = job;
   const { policy } = ctx.lock;
   const eligible = triage(policy, r.item);
   if (!eligible.ok) return stop(r, eligible.reason, 'refused');
+  if (action === 'defer') return stop(r, 'AGENT_DEFERRED', 'needs_human');
   if (!policy.trust_level) { r.verdict = 'read_only'; return; }
   const allowed = authorizeAction(policy, 'pr', ctx.state.usage);
   if (!allowed.ok) return stop(r, allowed.reason, 'refused');
@@ -51,16 +54,18 @@ export async function screen(ctx: Context, job: Job) {
   if (!base.ok) stop(r, base.reason, 'refused');
 }
 
-export async function fix(ctx: Context, job: Job) {
+export async function fix(ctx: Context, job: Job, action: string) {
   const { receipt: r } = job;
   if (r.verdict || job.proposal || job.retry) return;
   const { services: { git, tirion, docker }, lock: { policy } } = ctx;
   const path = r.item.class === 'sonar_fixes' ? r.item.path : 'package.json';
+  if (!Object.hasOwn(strategies, action)) return stop(r, 'AGENT_DEFERRED', 'needs_human');
+  const strategy = strategies[action as keyof typeof strategies];
   const n = (r.attempts.length + 1) as Attempt;
-  r.attempts.push({ n, strategy: strategies[n - 1]! });
+  r.attempts.push({ n, strategy });
   try {
     const before = await git.file(r.base, path);
-    const after = await tirion.edit(policy, r.item, before, n);
+    const after = await tirion.edit(policy, r.item, before, n, strategy);
     const changes = [{ path, before, after }];
     if (r.item.class === 'dependency_bumps') {
       const lock = await git.file(r.base, 'package-lock.json');
@@ -141,9 +146,10 @@ async function open(ctx: Context, job: Job) {
   }
 }
 
-export async function verify(ctx: Context, job: Job) {
+export async function verify(ctx: Context, job: Job, action: string) {
   const { receipt: r } = job;
   if (r.verdict) return;
+  if (action !== 'verify') return stop(r, 'AGENT_DEFERRED', 'needs_human');
   if (!r.pr) await publish(ctx, job);
   if (r.verdict) return;
   await build(ctx, r);
@@ -151,7 +157,7 @@ export async function verify(ctx: Context, job: Job) {
   await open(ctx, job);
   if (r.verdict || !r.pr || !r.head) return;
   try {
-    r.gate = await ctx.services.sonar.gate(r.pr, r.head, 300000);
+    r.gate = await ctx.services.sonar.gate(r.pr, r.head, ctx.gateTimeoutMs ?? 300000);
     if (!verifyGate(r.head, r.gate).ok) return stop(r, 'GATE_FAILED');
   } catch { return stop(r, 'GATE_FAILED'); }
   if (await ctx.services.git.base() !== r.base) return stop(r, 'BASE_MOVED');

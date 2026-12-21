@@ -60,12 +60,39 @@ export class Sonar {
     if (await this.revision(pr) === head) return { head, status: gate.projectStatus.status, newIssues: data.paging.total };
   }
 
-  private async main(branch: string, head: string): Promise<GateEvidence | undefined> {
+  private async latest(branch: string) {
     const query = new URLSearchParams({ project: this.project, branch, ps: '1' });
-    const latest = (await this.request('/api/project_analyses/search?' + query, analysis)).analyses[0];
-    if (latest?.revision !== head) return;
-    const gate = await this.request('/api/qualitygates/project_status?analysisId=' + encodeURIComponent(latest.key), status);
-    return { head, status: gate.projectStatus.status, newIssues: 0 };
+    const result = await this.request('/api/project_analyses/search?' + query, analysis);
+    return result.analyses[0];
+  }
+
+  private async main(branch: string, head: string): Promise<GateEvidence | undefined> {
+    const latestInfo = await this.latest(branch);
+    if (!latestInfo || latestInfo.revision !== head) return undefined;
+
+    const gate = await this.request(
+      '/api/qualitygates/project_status?analysisId=' + encodeURIComponent(latestInfo.key),
+      status
+    );
+
+    const measuresQuery = new URLSearchParams({
+      component: this.project,
+      branch,
+      metricKeys: 'new_violations',
+    });
+    const period = z.object({ index: z.literal(1), value: z.string().regex(/^[0-9]{1,15}$/) });
+    const measure = z.object({ metric: z.literal('new_violations'), periods: z.tuple([period]) });
+    const schema = z.object({ component: z.object({ measures: z.tuple([measure]) }) });
+    const response = await this.request('/api/measures/component?' + measuresQuery, schema).catch(() => null);
+    const newIssues = response ? Number(response.component.measures[0].periods[0].value) : null;
+
+    // Re‑validate that the analysis revision hasn't changed after fetching measures
+    const latestInfoAfter = await this.latest(branch);
+    if (!latestInfoAfter || latestInfoAfter.revision !== head || latestInfoAfter.key !== latestInfo.key) {
+      return undefined;
+    }
+
+    return { head, status: gate.projectStatus.status, newIssues };
   }
 
   async gate(target: number | string, head: string, timeoutMs: number, signal?: AbortSignal): Promise<GateEvidence> {

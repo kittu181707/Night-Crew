@@ -13,6 +13,7 @@ export function key(r: Receipt) { return r.item.id + '-' + r.base; }
 export function decision(r: Receipt) {
   if (!r.ended) return 'Check the last recorded stage before continuing.';
   if (r.verdict === 'pr_open') return 'Review PR #' + r.pr + ' and decide whether to merge.';
+  if (r.reason === 'AGENT_DEFERRED') return 'Review the held change and decide whether to proceed.';
   if (r.verdict === 'needs_human') return 'Inspect the last attempt and decide whether to retry.';
   return r.reason ?? r.verdict?.replaceAll('_', ' ') ?? 'Unfinished';
 }
@@ -32,7 +33,7 @@ function checks(r: Receipt) {
   return section('02', 'Clean build &amp; tests', counts
     ? `<table><tr><th>Metric</th><th>Before</th><th>After</th></tr>${counts}</table><small>Totals include pending tests. Assertions are static matches.</small>`
     : '<p>No test result recorded.</p>') +
-    section('03', 'SonarQube', `<article>${analysis}</article><p>Post-merge gate · ${esc(r.postMerge?.status)}</p>`);
+    section('03', 'SonarQube', `<article>${analysis}</article><p>Post-merge gate · ${esc(r.postMerge?.status)}</p>${r.postMerge ? '<p>New issues on main · ' + esc(r.postMerge.newIssues) + '</p>' : ''}`);
 }
 
 export function receiptPage(r: Receipt, events: readonly RunEvent[]) {
@@ -46,8 +47,16 @@ export function receiptPage(r: Receipt, events: readonly RunEvent[]) {
     <code>Policy · ${esc(r.policyHash)}</code><code>Author · ${esc(r.author?.id)} / Verifier · ${esc(r.verifier?.id)}</code>
     ${r.merged ? '<code>Merge · ' + esc(r.merged) + '</code>' : ''}${r.reverted ? '<code>Revert · ' + esc(r.reverted) + '</code>' : ''}</article>
     ${attempts ? '<ol>' + attempts + '</ol>' : 'No proposal attempted.'}`;
+  const decisions = r.decisions ?? [];
+  const focus = decisions.findLast((d) => d.role === 'reporter')?.action;
+  const review = decisions.length ? section('05', 'Omega decisions', '<ol>' + decisions.map((d) =>
+    `<li>${esc(d.role)} · ${esc(d.action)} <small>${esc(d.source)} · ${esc(d.at)}</small></li>`).join('') + '</ol>') : '';
+  const lead = focus === 'risk' ? r.reason ?? decision(r)
+    : focus === 'validation' ? 'Test total · ' + (r.tests?.after.total ?? 'Not recorded') + ' / Gate · ' + (r.gate?.status ?? 'Not recorded')
+    : diff;
+  const highlight = focus ? `<article><small>Reporter focus · ${esc(focus)}</small><p>${esc(lead)}</p></article>` : '';
   return page(name(r), 'Change receipt', r.item.id + ' · ' + (r.ended ? r.verdict : 'in progress'),
     `<a href="index.html">← Morning Report</a> · <a href="${esc(file)}.json">Source JSON</a><p>${esc(r.started)} — ${esc(r.ended)}</p>` +
-    section('01', 'Change &amp; policy', evidence) + checks(r) +
-    section('04', 'Omega log lines', '<ol>' + lines(events,r.item.id) + '</ol>'));
+    highlight + section('01', 'Change &amp; policy', evidence) + checks(r) +
+    section('04', 'Omega log lines', '<ol>' + lines(events,r.item.id) + '</ol>') + review);
 }

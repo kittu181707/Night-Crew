@@ -6,8 +6,11 @@ import type { Policy } from '../policy/loader.js';
 import { run, type Run } from './process.js';
 
 export type Attempt = 1 | 2 | 3;
-export const strategies = ['Make the smallest direct edit.', 'Use a context-aware replacement and preserve formatting.',
-  'Reconstruct the affected statement, then check the result against the original.'] as const;
+export const strategies = {
+  minimal: 'Make the smallest direct edit.',
+  context: 'Use a context-aware replacement and preserve formatting.',
+  reconstruct: 'Reconstruct the affected statement, then check the result against the original.',
+} as const;
 
 function proposal(item: WorkItem, source: string) {
   if (item.class === 'sonar_fixes') {
@@ -33,9 +36,11 @@ function proposal(item: WorkItem, source: string) {
 
 export class Tirion {
   constructor(private readonly executable = 'tirion', private readonly execute: Run = run,
-    private readonly groqKey?: string) {}
+    private readonly groqKey?: string, private readonly model?: string) {
+    if (groqKey && !model?.trim()) throw new Error('Specify the Tirion model for the isolated Groq profile');
+  }
 
-  async edit(policy: Policy, item: WorkItem, source: string, attempt: Attempt) {
+  async edit(policy: Policy, item: WorkItem, source: string, attempt: Attempt, strategy: string) {
     if (policy.trust_level === 0 || !triage(policy, item).ok) throw new Error('REFUSED_BY_TRIAGE');
     const cwd = await mkdtemp(join(tmpdir(), 'nc-'));
     try {
@@ -51,8 +56,8 @@ export class Tirion {
       const args = ['--in-process', '--prompt', '-', '--format', 'result-json', '--access', 'workspace', '--shell-sandbox', 'required',
         '--no-subagents', '--no-memory-auto-save', '--prompt-permission-mode', 'fail-on-ask', '--timeout', '300',
         '--allow-tool', 'no_tools', '--instructions-file', instructions];
-      if (this.groqKey) args.push('--build-base-model', 'openai/gpt-oss-120b', '--reasoning-effort', 'low', '--max-output-tokens', '1600');
-      const input = ['Return the complete edited ' + job.file + ' as raw text.', job.task, strategies[attempt - 1],
+      if (this.model) args.push('--build-base-model', this.model);
+      const input = ['Return the complete edited ' + job.file + ' as raw text.', job.task, 'Attempt ' + attempt, strategy,
         'Output only the file, with no code fences. Source follows:', job.input].join('\n');
       const result = await this.execute({ file: this.executable, cwd, args, input, timeout: 320000,
         ...(this.groqKey ? { groq: { home, key: this.groqKey } } : {}) });

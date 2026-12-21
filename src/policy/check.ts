@@ -148,7 +148,7 @@ export function verifyTestCounts(original: TestCounts, current: TestCounts): Res
     && current.failed === 0 && current.skipped <= original.skipped ? pass : refuse('TESTS_FAILED');
 }
 const sha = (value: string): boolean => typeof value === 'string' && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(value);
-export interface GateEvidence { readonly head: string; readonly status: 'OK' | 'ERROR' | 'NONE'; readonly newIssues: number }
+export interface GateEvidence { readonly head: string; readonly status: 'OK' | 'ERROR' | 'NONE'; readonly newIssues: number | null }
 export function verifyGate(expectedHead: string, gate: GateEvidence): Result {
   return sha(expectedHead) && !!gate && gate.head === expectedHead && gate.status === 'OK' && gate.newIssues === 0 ? pass : refuse('GATE_FAILED');
 }

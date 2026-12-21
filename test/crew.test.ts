@@ -23,6 +23,8 @@ test('Level 0 and empty queues have no write side effects', async (t) => {
   const { options, calls } = fixture(t, 0);
   assert.equal((await runCrew(options))[0]?.verdict, 'read_only');
   assert.equal(calls.fixes + calls.refs + calls.pulls + calls.merges + calls.tests, 0);
+  const events = parseRunLog(readFileSync(join(options.directory, 'trial.jsonl'), 'utf8'));
+  assert.deepEqual(events.filter(e => e.event === 'skipped').map(e => e.agent), ['fixer', 'verifier', 'merger']);
   const empty = fixture(t);
   empty.services.sonar.scout = async () => [];
   assert.deepEqual(await runCrew(empty.options), []);
@@ -31,7 +33,7 @@ test('Level 0 and empty queues have no write side effects', async (t) => {
 test('bounded dependency selection verifies the lockfile regardless of remote file order', async (t) => {
   const { options, services, calls } = fixture(t);
   const changes = dependencyChanges();
-  options.dependencies = [dependency.name];
+  options.maxItems = 1;
   services.docker.audit = async () => [dependency, { ...dependency, name: 'excluded' }];
   services.git.file = async (_, path) => changes.find((entry) => entry.path === path)!.before!;
   services.tirion.edit = async () => changes[0]!.after!;
@@ -115,7 +117,7 @@ test('public API checks credentials and owner before any network or worker call'
   const { options } = fixture(t);
   const policyPath = join(options.directory, 'policy.yml');
   writeFileSync(policyPath, ownerText.replace('trust_level: 0', 'trust_level: 1'));
-  await assert.rejects(runMaintenance({ ...options, policyPath, owner: 'other' }), /Write runs require/);
+  await assert.rejects(runMaintenance({ ...options, models: [], policyPath, owner: 'other' }), /Write runs require/);
 });
 
 test('role-specific IDs and strategy survive the receipt round trip', async (t) => {

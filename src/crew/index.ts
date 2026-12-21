@@ -1,3 +1,5 @@
+import { createModel, type ModelRoute } from './models.js';
+import type { ProjectOptions } from '../adapters/project.js';
 import { GitHub } from '../adapters/github.js';
 import { Tirion } from '../adapters/tirion.js';
 import { Sandbox } from '../adapters/sandbox.js';
@@ -14,7 +16,12 @@ export interface RunOptions {
   sonarToken?: string;
   tirionPath?: string;
   groqKey?: string;
-  dependencies?: readonly string[];
+  models: readonly ModelRoute[];
+  project?: ProjectOptions;
+  maxItems?: number;
+  scoutWindow?: number;
+  gateTimeoutMs?: number;
+  tirionModel?: string;
 }
 
 export async function runMaintenance(options: RunOptions) {
@@ -25,10 +32,13 @@ export async function runMaintenance(options: RunOptions) {
   }
   const git = new GitHub(lock, options.owner, options.githubToken);
   const sonar = new Sonar(target.sonar_project_key ?? '', options.sonarToken);
-  const docker = new Sandbox();
+  const docker = new Sandbox(undefined, options.project);
   return runCrew({
     lock, directory: options.directory, runId: options.runId,
-    ...(options.dependencies ? { dependencies: options.dependencies } : {}),
+    model: createModel(options.models),
+    ...(options.scoutWindow !== undefined && { scoutWindow: options.scoutWindow }),
+    ...(options.maxItems !== undefined && { maxItems: options.maxItems }),
+    ...(options.gateTimeoutMs !== undefined && { gateTimeoutMs: options.gateTimeoutMs }),
     services: {
       git, sonar, docker,
       async measure(sha) {
@@ -37,7 +47,7 @@ export async function runMaintenance(options: RunOptions) {
         const result = await inventory().catch(() => null);
         return { sha, at: new Date().toISOString(), sonar: open, outdated: result?.total ?? null };
       },
-      tirion: new Tirion(options.tirionPath, undefined, options.groqKey),
+      tirion: new Tirion(options.tirionPath, undefined, options.groqKey, options.tirionModel),
     },
   });
 }
