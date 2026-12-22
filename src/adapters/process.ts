@@ -33,7 +33,7 @@ export const run: Run = ({ file, args, input, cwd, timeout, groq, diagnostics })
     const output = diagnostics ? { stdout, stderr } : { stdout };
     if (!error) resolve({ code: 0, ...output });
     else if (typeof error.code === 'number' && !error.killed) resolve({ code: error.code, ...output });
-    else reject(new Error('Worker failed or timed out'));
+    else reject(new Error(error.killed ? 'Worker timed out' : 'Worker failed'));
   });
   child.stdin?.on('error', () => reject(new Error('Worker input failed'))).end(input);
 });

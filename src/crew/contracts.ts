@@ -2,7 +2,7 @@ import type { Role } from './omega.js';
 import type { AgentWorkflowCheckpoint, ModelProvider } from '@future-agi/omega-core';
 import type { GitHub } from '../adapters/github.js';
 import type { Sonar } from '../adapters/sonar.js';
-import type { Attempt, Tirion } from '../adapters/tirion.js';
+import type { Attempt, Tirion, WorkerTrace, WorkerFailureCode } from '../adapters/tirion.js';
 import type { Sandbox } from '../adapters/sandbox.js';
 import type { FailureDetail, TestDiagnostics } from '../adapters/results.js';
 import type { AgentIdentity, FileChange, GateEvidence, Reason, TestCounts, WorkItem } from '../policy/check.js';
@@ -50,7 +50,7 @@ export interface Receipt {
   ended?: string;
   verdict?: 'refused' | 'failed' | 'needs_human' | 'pr_open' | 'merged' | 'reverted' | 'read_only';
   reason?: Reason;
-  attempts: { n: Attempt; strategy: string; result?: Reason | 'pass' }[];
+  attempts: { n: Attempt; strategy: string; worker?: WorkerTrace[]; failure?: WorkerFailureCode; result?: Reason | 'pass' }[];
   decisions?: { role: Role; action: string; source: 'model' | 'constraint'; at: string }[];
   author?: AgentIdentity;
   verifier?: AgentIdentity;

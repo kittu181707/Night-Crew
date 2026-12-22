@@ -1,6 +1,6 @@
 import process from 'node:process';
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { workerConfig } from './worker.js';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { loadPolicy } from '../dist/src/policy/loader.js';
 import { triage, verifyGate } from '../dist/src/policy/check.js';
@@ -30,10 +30,8 @@ const models = ['gemini','groq'].flatMap(provider => {
   const apiKey = env[prefix + '_API_KEY'];
   return model && apiKey ? [{provider, model, apiKey}] : [];
 });
-if (env.TIRION_GROQ_MODEL && !env.GROQ_API_KEY) throw new Error('Missing Groq worker credential');
 if (!models.length) throw new Error('No model routes configured');
-const local = env.LOCALAPPDATA && join(env.LOCALAPPDATA, 'Programs', 'tirion', 'tirion.exe');
-const worker = env.TIRION_PATH || (local && existsSync(local) ? local : 'tirion');
+const worker = workerConfig(env);
 const token = env.GITHUB_TOKEN || '';
 const transport = token ? globalThis.fetch : forkTransport(lock);
 const git = new GitHub(lock, owner, token, transport);
@@ -46,7 +44,7 @@ function failure(error) {
 
 async function preflight() {
   lock.assertUnchanged();
-  const result = await run({ file:worker, args:['--version'], timeout:15000 });
+  const result = await run({ file:worker.file, args:['--version'], timeout:15000 });
   if (result.code || !result.stdout.includes('tirion')) throw new Error('Tirion unavailable');
   const repo = await transport(new globalThis.URL('https://api.github.com/repos/' + target.repo), {
     redirect:'error', headers: token ? { Authorization:'Bearer ' + token } : {},
@@ -84,7 +82,7 @@ async function preflight() {
   process.stdout.write(JSON.stringify({ mode, at:new Date().toISOString(), window, expectedPolicyHash,
     repo:target.repo, head, gate, checks, ...(flaky_retry.length && { flaky_retry }), outdated:inventory.total, dependencies:eligible(inventory.workItems),
     sonar:eligible(issues), routes:models.map(({provider,model}) => ({provider,model})),
-    worker:result.stdout.trim() }, null, 2) + '\n');
+    worker:result.stdout.trim(), workerRoute:worker.route }, null, 2) + '\n');
 }
 await preflight();
 if (mode === 'launch') {
@@ -96,8 +94,7 @@ if (mode === 'launch') {
     await runMaintenance({
       policyPath, expectedPolicyHash, owner, runId, endAt, directory:'runs', models,
       ...(token ? { githubToken:token } : { useGitHubCLI:true }),
-      sonarToken:env.SONAR_TOKEN, tirionPath:worker,
-      ...(env.TIRION_GROQ_MODEL && { groqKey:env.GROQ_API_KEY, tirionModel:env.TIRION_GROQ_MODEL }),
+      sonarToken:env.SONAR_TOKEN, worker:worker.create(),
     });
   });
 }

@@ -44,3 +44,13 @@ The mean of 4.75 Omega requests per item would imply 95 requests at 20 starts. R
 ## Windows worker check
 
 [trial-host-tirion](../runs/trial-host-tirion) — supervised trial, not qualifying unattended evidence. The isolated, tool-free `tirion --prompt` challenge exited 1 after 66,841 ms with a rate or usage limit indication. This does not establish the cause of the earlier two failed edits. Headless readiness failed. No second profile or manual substitute was used. See the [Windows checklist](overnight.md#windows-launch-checklist) before launch.
+
+## December 22 worker checks
+
+| Trial | Classification | Result |
+| --- | --- | --- |
+| [trial-worker-route-dec22](../runs/trial-worker-route-dec22/result.json) | supervised trial, not qualifying unattended evidence | The local profile answered the random challenge in 7,907 ms. The secondary route was never needed. |
+| [trial-worker-groq-dec22](../runs/trial-worker-groq-dec22/result.json) | supervised trial, not qualifying unattended evidence | Tirion with Groq answered an independent challenge in 2,621 ms. |
+| [trial-worker-edit-dec22](../runs/trial-worker-edit-dec22/result.json) | supervised trial, not qualifying unattended evidence | Tirion with Groq returned an accepted [manifest edit](../runs/trial-worker-edit-dec22/proposal.patch) on the earlier pinned base. The declaration moved from ^29.0.3 to ^29.1.2. The prior installed version was 29.1.0. |
+
+These probes did not create branches, refresh the lockfile, run the target suite or attempt a merge. The provider switch under failure is covered by controlled tests. Neither the cause of the earlier failures nor sustained quota is established. Repeat the configured probe within one hour of launch.

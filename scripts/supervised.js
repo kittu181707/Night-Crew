@@ -10,7 +10,7 @@ import { GitHub } from '../dist/src/adapters/github.js';
 import { forkTransport } from '../dist/src/adapters/gh.js';
 import { Sonar } from '../dist/src/adapters/sonar.js';
 import { Sandbox } from '../dist/src/adapters/sandbox.js';
-import { Tirion } from '../dist/src/adapters/tirion.js';
+import { workerConfig } from './worker.js';
 import { runCrew } from '../dist/src/crew/run.js';
 import { createModel } from '../dist/src/crew/models.js';
 
@@ -32,8 +32,8 @@ if (level !== (isSource ? 1 : 2) || limits.max_prs_per_night !== 1 || limits.max
 const git = new GitHub(lock, env.FORK_OWNER, '', forkTransport(lock));
 const sonar = new Sonar(target.sonar_project_key, env.SONAR_TOKEN);
 const docker = new Sandbox();
-const local = env.LOCALAPPDATA && join(env.LOCALAPPDATA, 'Programs','tirion','tirion.exe');
-const tirion = new Tirion(env.TIRION_PATH || (local && existsSync(local) ? local : 'tirion'));
+const worker = workerConfig(env);
+const tirion = worker.create();
 const exact = items => {
   const matches = items.filter(item => item.id === itemId && triage(lock.policy,item).ok);
   if (matches.length !== 1) throw new Error('Expected one eligible live finding');
@@ -42,7 +42,7 @@ const exact = items => {
 if (existsSync(path) || existsSync(path + '.jsonl')) throw new Error('Use a new trial ID');
 mkdirSync(path, { recursive:true });
 const record = data => appendFileSync(join(path,'trace.jsonl'),JSON.stringify({at:new Date().toISOString(),...data}) + '\n',{flush:true});
-record({runId, itemId, level, policyHash:lock.hash, maxItems:1, kind:'supervised trial, not qualifying unattended evidence'});
+record({runId, itemId, level, workerRoute:worker.route, policyHash:lock.hash, maxItems:1, kind:'supervised trial, not qualifying unattended evidence'});
 const model = createModel([{ provider:'groq', model:env.GROQ_MODEL, apiKey:env.GROQ_API_KEY }], async (url, init) => {
   const start = Date.now();
   const response = await globalThis.fetch(url,init);

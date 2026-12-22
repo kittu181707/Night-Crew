@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { branchFor, type Pull } from '../adapters/github.js';
-import { strategies, type Attempt } from '../adapters/tirion.js';
+import { WorkerFailure, strategies, type Attempt } from '../adapters/tirion.js';
 import { authorizeAction, triage, verifyBase, verifyChange, verifyGate, verifyIdentity, verifyTestCounts,
   type Reason, type WorkItem } from '../policy/check.js';
 import type { Context, FlakyRetry, Job, Receipt, TestRun } from './contracts.js';
@@ -64,17 +64,26 @@ export async function fix(ctx: Context, job: Job, action: string) {
   if (!Object.hasOwn(strategies, action)) return stop(r, 'AGENT_DEFERRED', 'needs_human');
   const strategy = strategies[action as keyof typeof strategies];
   const n = (r.attempts.length + 1) as Attempt;
-  r.attempts.push({ n, strategy });
+  const attempt: Receipt['attempts'][number] = { n, strategy };
+  r.attempts.push(attempt);
   try {
     const before = await git.file(r.base, path);
-    const after = await tirion.edit(policy, r.item, before, n, strategy);
+    const after = await tirion.edit(policy, r.item, before, n, strategy, call => {
+      (attempt.worker ??= []).push(call);
+    });
     const changes = [{ path, before, after }];
     if (r.item.class === 'dependency_bumps') {
       const lock = await git.file(r.base, 'package-lock.json');
       changes.push({ path: 'package-lock.json', before: lock, after: await docker.refresh(after, lock) });
     }
     job.proposal = changes;
-  } catch {
+  } catch (error) {
+    if (error instanceof WorkerFailure) {
+      attempt.failure = error.code;
+      if (!['INVALID_CHANGE', 'NO_CHANGE'].includes(error.code)) {
+        return stop(r, 'PROPOSAL_FAILED', 'needs_human');
+      }
+    }
     stop(r, 'PROPOSAL_FAILED');
     job.retry = true;
   }

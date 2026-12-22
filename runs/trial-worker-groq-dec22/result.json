@@ -1,0 +1,20 @@
+{
+  "runId": "trial-worker-groq-dec22",
+  "kind": "supervised trial, not qualifying unattended evidence",
+  "started": "2026-12-22T17:25:04.876Z",
+  "probe": "Tirion --prompt with isolated workspace, no tools and a random challenge",
+  "route": {
+    "mode": "groq",
+    "model": "openai/gpt-oss-120b"
+  },
+  "calls": [
+    {
+      "call": 1,
+      "provider": "groq",
+      "outcome": "completed"
+    }
+  ],
+  "valid": true,
+  "ms": 2621,
+  "at": "2026-12-22T17:25:07.497Z"
+}

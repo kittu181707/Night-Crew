@@ -19,6 +19,7 @@ export interface RunOptions {
   expectedPolicyHash?: string;
   endAt?: string;
   sonarToken?: string;
+  worker?: Tirion;
   tirionPath?: string;
   groqKey?: string;
   models: readonly ModelRoute[];
@@ -57,7 +58,7 @@ export async function runMaintenance(options: RunOptions) {
         const result = await inventory().catch(() => null);
         return { sha, at: new Date().toISOString(), sonar: open, outdated: result?.total ?? null };
       },
-      tirion: new Tirion(options.tirionPath, undefined, options.groqKey, options.tirionModel),
+      tirion: options.worker ?? new Tirion(options.tirionPath, undefined, options.groqKey, options.tirionModel),
     },
   });
 }

@@ -7,13 +7,17 @@ $power = @(powercfg /query SCHEME_CURRENT SUB_SLEEP STANDBYIDLE)
 $timeouts = @($power | Select-String -Pattern '0x[0-9a-fA-F]{8}\s*$' | Select-Object -Last 2)
 $engine = docker info --format '{{.ServerVersion}}' 2>$null
 if ($LASTEXITCODE -ne 0) { $engine = $null }
+$route = node --env-file-if-exists=.env --input-type=module -e "import {workerConfig} from './scripts/worker.js'; import process from 'node:process'; console.log(JSON.stringify(workerConfig(process.env).route))" | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or !$route.mode) { throw 'Build and check worker configuration first' }
 $worker = Get-ChildItem -Path 'runs/trial-*/result.json' | ForEach-Object {
     Get-Content -LiteralPath $_.FullName -Raw | ConvertFrom-Json
-} | Where-Object { $_.probe -like 'Tirion --prompt*' } | Sort-Object at -Descending | Select-Object -First 1
+} | Where-Object {
+    $_.probe -like 'Tirion --prompt*' -and $_.route.mode -ceq $route.mode -and $_.route.model -ceq $route.model
+} | Sort-Object at -Descending | Select-Object -First 1
 $now = [DateTimeOffset]::Now
 $recent = $false
 if ($worker.at) {
-    $age = ($now - [DateTimeOffset]::Parse($worker.at)).TotalMinutes
+    $age = ($now - [DateTimeOffset]$worker.at).TotalMinutes
     $recent = $worker.valid -and $age -ge 0 -and $age -lt 60
 }
 [pscustomobject]@{
@@ -28,6 +32,7 @@ if ($worker.at) {
     dockerEngine = $engine
     drive = (Get-Location).Drive.Name
     freeGiB = [Math]::Round((Get-Location).Drive.Free / 1GB, 1)
+    configuredRoute = $route.mode
     latestProbe = $worker.runId
     headlessPassedWithinHour = $recent
 } | ConvertTo-Json

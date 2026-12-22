@@ -24,6 +24,14 @@ export function lines(events: readonly RunEvent[], id?: string) {
     : '').join('');
 }
 
+export function workerEvidence(r: Receipt) {
+  return r.attempts.map(a => {
+    const calls = a.worker?.map(c => esc(c.provider) + ' · ' + esc(c.outcome)).join(' → ');
+    const detail = calls || (a.failure && esc(a.failure));
+    return detail ? '<p>Tirion ' + esc(a.n) + ' · ' + detail + '</p>' : '';
+  }).join('');
+}
+
 export function retryEvidence(r: Receipt) {
   return (r.flaky_retry ?? []).map(h => `<article><b>flaky_retry · ${esc(h.scope)} · ${h.runs[1]?.result === 'pass' ? 'retry passed · first failure retained' : 'retry did not pass'}</b>
     <code>${esc(h.sha)}</code><ol>${h.runs.map((run, i) => `<li>Run ${i + 1} · ${esc(run.result)}${run.result === 'TESTS_FAILED'
@@ -54,7 +62,7 @@ export function receiptPage(r: Receipt, events: readonly RunEvent[]) {
     <code>Base · ${esc(r.base)}</code><code>Head · ${esc(r.head)}</code>
     <code>Policy · ${esc(r.policyHash)}</code><code>Author · ${esc(r.author?.id)} / Verifier · ${esc(r.verifier?.id)}</code>
     ${r.merged ? '<code>Merge · ' + esc(r.merged) + '</code>' : ''}${r.reverted ? '<code>Revert · ' + esc(r.reverted) + '</code>' : ''}</article>
-    ${attempts ? '<ol>' + attempts + '</ol>' : 'No proposal attempted.'}`;
+    ${attempts ? '<ol>' + attempts + '</ol>' : 'No proposal attempted.'}${workerEvidence(r)}`;
   const decisions = r.decisions ?? [];
   const focus = decisions.findLast((d) => d.role === 'reporter')?.action;
   const review = decisions.length ? section('05', 'Omega decisions', '<ol>' + decisions.map((d) =>

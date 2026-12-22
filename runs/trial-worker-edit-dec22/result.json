@@ -1,0 +1,27 @@
+{
+  "kind": "supervised trial, not qualifying unattended evidence",
+  "runId": "trial-worker-edit-dec22",
+  "base": "bf225cfc7947021900c3cc6b67af2bd0de716535",
+  "item": {
+    "class": "dependency_bumps",
+    "name": "@rollup/plugin-commonjs",
+    "current": "29.1.0",
+    "wanted": "29.1.2",
+    "id": "dep-4b2d2d6623f24820"
+  },
+  "route": {
+    "mode": "groq",
+    "model": "openai/gpt-oss-120b"
+  },
+  "scope": "Isolated manifest proposal only",
+  "calls": [
+    {
+      "call": 1,
+      "provider": "groq",
+      "outcome": "completed"
+    }
+  ],
+  "started": "2026-12-22T17:26:11.706Z",
+  "valid": true,
+  "ms": 3451
+}
