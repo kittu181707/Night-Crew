@@ -1,0 +1,13 @@
+{"agent":"system","itemId":null,"stage":"run","event":"started","policyHash":"b1943cb6eee94d7bf98ab99a0442bc1e3c5c75c7b1fba08783e04924e6f13ebd","timestamp":"2026-12-22T17:38:43.525Z","runId":"trial-merge-auto"}
+{"agent":"scout","itemId":null,"stage":"scout","event":"started","timestamp":"2026-12-22T17:39:34.328Z","runId":"trial-merge-auto"}
+{"agent":"scout","itemId":"dep-4b2d2d6623f24820","stage":"scout","event":"completed","timestamp":"2026-12-22T17:39:34.358Z","runId":"trial-merge-auto"}
+{"agent":"triage","itemId":"dep-4b2d2d6623f24820","stage":"triage","event":"started","timestamp":"2026-12-22T17:39:36.656Z","runId":"trial-merge-auto"}
+{"agent":"triage","itemId":"dep-4b2d2d6623f24820","stage":"triage","event":"completed","timestamp":"2026-12-22T17:39:39.384Z","runId":"trial-merge-auto"}
+{"agent":"fixer","itemId":"dep-4b2d2d6623f24820","stage":"fix","event":"started","timestamp":"2026-12-22T17:39:41.252Z","runId":"trial-merge-auto"}
+{"agent":"fixer","itemId":"dep-4b2d2d6623f24820","stage":"fix","event":"completed","attempt":1,"timestamp":"2026-12-22T17:39:55.516Z","runId":"trial-merge-auto"}
+{"agent":"verifier","itemId":"dep-4b2d2d6623f24820","stage":"verify","event":"started","timestamp":"2026-12-22T17:39:59.372Z","runId":"trial-merge-auto"}
+{"agent":"verifier","itemId":"dep-4b2d2d6623f24820","stage":"verify","event":"refused","attempt":1,"reason":"REFUSED_BY_TRIAGE","timestamp":"2026-12-22T17:40:00.016Z","runId":"trial-merge-auto"}
+{"agent":"merger","itemId":"dep-4b2d2d6623f24820","stage":"merge","event":"skipped","timestamp":"2026-12-22T17:40:00.063Z","runId":"trial-merge-auto"}
+{"agent":"reporter","itemId":"dep-4b2d2d6623f24820","stage":"report","event":"started","timestamp":"2026-12-22T17:40:01.323Z","runId":"trial-merge-auto"}
+{"agent":"reporter","itemId":"dep-4b2d2d6623f24820","stage":"report","event":"refused","attempt":1,"reason":"REFUSED_BY_TRIAGE","timestamp":"2026-12-22T17:40:01.375Z","runId":"trial-merge-auto"}
+{"agent":"system","itemId":null,"stage":"run","event":"completed","timestamp":"2026-12-22T17:40:01.557Z","runId":"trial-merge-auto"}

@@ -5,8 +5,8 @@ import { run } from '../dist/src/adapters/process.js';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { createPatch } from 'diff';
 import { loadPolicy } from '../dist/src/policy/loader.js';
-import { triage } from '../dist/src/policy/check.js';
-import { GitHub } from '../dist/src/adapters/github.js';
+import { triage, verifyGate } from '../dist/src/policy/check.js';
+import { GitHub, branchFor } from '../dist/src/adapters/github.js';
 import { forkTransport } from '../dist/src/adapters/gh.js';
 import { Sonar } from '../dist/src/adapters/sonar.js';
 import { Sandbox } from '../dist/src/adapters/sandbox.js';
@@ -15,8 +15,10 @@ import { runCrew } from '../dist/src/crew/run.js';
 import { createModel } from '../dist/src/crew/models.js';
 
 const [runId, itemId, extra] = process.argv.slice(2);
-if (!/^trial-[a-z0-9-]{1,36}$/.test(runId ?? '') || !/^(sonar|dep)-[a-f0-9]{16}$/.test(itemId ?? '') || extra) {
-  throw new Error('Supply a trial ID and an exact live item ID');
+const autoDependency = itemId === 'auto-dependency';
+if (!/^trial-[a-z0-9-]{1,36}$/.test(runId ?? '') ||
+  (!autoDependency && !/^(sonar|dep)-[a-f0-9]{16}$/.test(itemId ?? '')) || extra) {
+  throw new Error('Supply a trial ID and an exact live item ID or auto-dependency');
 }
 const directory = 'runs';
 const path = join(directory,runId);
@@ -43,16 +45,69 @@ if (existsSync(path) || existsSync(path + '.jsonl')) throw new Error('Use a new 
 mkdirSync(path, { recursive:true });
 const record = data => appendFileSync(join(path,'trace.jsonl'),JSON.stringify({at:new Date().toISOString(),...data}) + '\n',{flush:true});
 record({runId, itemId, level, workerRoute:worker.route, policyHash:lock.hash, maxItems:1, kind:'supervised trial, not qualifying unattended evidence'});
-const model = createModel([{ provider:'groq', model:env.GROQ_MODEL, apiKey:env.GROQ_API_KEY }], async (url, init) => {
-  const start = Date.now();
-  const response = await globalThis.fetch(url,init);
-  record({event:'model', model:env.GROQ_MODEL, status:response.status, ms:Date.now()-start});
-  return response;
-});
+const routes = autoDependency ? ['gemini','groq'].flatMap(provider => {
+  const prefix = provider.toUpperCase();
+  const model = env[prefix + '_MODEL'];
+  const apiKey = env[prefix + '_API_KEY'];
+  return model && apiKey ? [{provider, model, apiKey}] : [];
+}) : [{ provider:'groq', model:env.GROQ_MODEL, apiKey:env.GROQ_API_KEY }];
+let baseline;
+let phase = 'model_setup';
+const model = (() => {
+  try {
+    return createModel(routes, async (url, init) => {
+      const start = Date.now();
+      // Read only the requested model, never log headers, prompts or provider errors.
+      const requested = JSON.parse(String(init?.body)).model;
+      const host = new globalThis.URL(String(url)).hostname;
+      const route = routes.find(route => route.model === requested && host ===
+        (route.provider === 'gemini' ? 'generativelanguage.googleapis.com' : 'api.groq.com'));
+      if (!route) throw new Error('Unexpected model route');
+      const call = {event:'model', provider:route.provider, model:route.model};
+      try {
+        const response = await globalThis.fetch(url,init);
+        record({...call, status:response.status, ms:Date.now()-start});
+        return response;
+      } catch (error) {
+        record({...call, failed:true, ms:Date.now()-start});
+        throw error;
+      }
+    });
+  } catch {
+    record({event:'trial_failed', phase});
+    throw new Error('Supervised model configuration unavailable');
+  }
+})();
 const scout = sonar.scout.bind(sonar);
 sonar.scout = async () => exact(await scout());
 const audit = docker.audit.bind(docker);
-docker.audit = async (...args) => exact(await audit(...args));
+docker.audit = async (...args) => {
+  const items = await audit(...args);
+  if (!autoDependency) return exact(items);
+  lock.assertUnchanged();
+  const base = await git.base();
+  if (base !== baseline) throw new Error('Target changed since baseline gate');
+  const available = [];
+  const excluded = [];
+  for (const item of items) {
+    const eligible = triage(lock.policy,item);
+    if (item.class !== 'dependency_bumps' || !eligible.ok) {
+      excluded.push({id:item.id, reason:eligible.ok ? 'NOT_DEPENDENCY' : eligible.reason});
+      continue;
+    }
+    const branch = branchFor(item.id,base);
+    const head = await git.head(branch);
+    const pr = await git.find(branch);
+    if (head || pr) excluded.push({id:item.id, reason:'DUPLICATE_WORK', branch, head, pr:pr?.number});
+    else available.push(item);
+  }
+  record({event:'dependency_choices', base, available:available.map(item => item.id), excluded});
+  if (await git.base() !== base) throw new Error('Target changed during discovery');
+  lock.assertUnchanged();
+  if (available.length < 2) throw new Error('Expected at least two eligible unclaimed live dependency findings');
+  // No ranking, slicing or selection here: Omega Scout receives every choice.
+  return available;
+};
 const edit = tirion.edit.bind(tirion);
 tirion.edit = async (...args) => {
   const [,item,source,attempt] = args;
@@ -112,6 +167,26 @@ git.matches = async (sha,parent,treeSource) => {
   record({event:'tree_and_parent',sha,parent,treeSource,match});
   return match;
 };
-const results = await runCrew({directory,runId,lock,model,maxItems:1,services:{git,sonar,docker,tirion}});
-process.stdout.write(JSON.stringify(results,null,2) + '\n');
-if (results.length !== 1 || results[0].verdict !== (isSource ? 'pr_open' : 'merged')) process.exitCode = 1;
+try {
+  if (autoDependency) {
+    phase = 'baseline_gate';
+    lock.assertUnchanged();
+    baseline = await git.base();
+    const result = await sonar.gate(target.base_branch,baseline,60000);
+    const verified = verifyGate(baseline,result);
+    record({event:'baseline_gate', base:baseline, result, verified});
+    if (!verified.ok) throw new Error('Target baseline gate is not clean');
+    if (await git.base() !== baseline) throw new Error('Target changed during baseline gate');
+    lock.assertUnchanged();
+  }
+  phase = 'crew';
+  const results = await runCrew({directory,runId,lock,model,maxItems:1,
+    ...(autoDependency ? {scoutWindow:Number.MAX_SAFE_INTEGER} : {}),
+    services:{git,sonar,docker,tirion}});
+  process.stdout.write(JSON.stringify(results,null,2) + '\n');
+  if (results.length !== 1 || results[0].verdict !== (isSource ? 'pr_open' : 'merged')) process.exitCode = 1;
+} catch {
+  record({event:'trial_failed', phase});
+  process.stderr.write('Supervised trial failed; inspect the trace and crew journal.\n');
+  process.exitCode = 1;
+}
