@@ -1,0 +1,113 @@
+{
+  "item": {
+    "class": "dependency_bumps",
+    "name": "glob",
+    "current": "15.0.2",
+    "wanted": "15.0.9",
+    "id": "dep-f7b8398e3aa91d1d"
+  },
+  "policyHash": "b1943cb6eee94d7bf98ab99a0442bc1e3c5c75c7b1fba08783e04924e6f13ebd",
+  "base": "bf225cfc7947021900c3cc6b67af2bd0de716535",
+  "started": "2026-12-22T17:52:26.523Z",
+  "attempts": [
+    {
+      "n": 1,
+      "strategy": "Make the smallest direct edit.",
+      "failure": "INVALID_CHANGE",
+      "result": "PROPOSAL_FAILED"
+    },
+    {
+      "n": 2,
+      "strategy": "Reconstruct the affected statement, then check the result against the original.",
+      "failure": "INVALID_CHANGE",
+      "result": "PROPOSAL_FAILED"
+    },
+    {
+      "n": 3,
+      "strategy": "Use a context-aware replacement and preserve formatting.",
+      "failure": "INVALID_CHANGE",
+      "result": "PROPOSAL_FAILED"
+    }
+  ],
+  "decisions": [
+    {
+      "role": "scout",
+      "action": "dep-f7b8398e3aa91d1d",
+      "source": "model",
+      "at": "2026-12-22T17:52:26.531Z"
+    },
+    {
+      "role": "triage",
+      "action": "proceed",
+      "source": "model",
+      "at": "2026-12-22T17:52:27.414Z"
+    },
+    {
+      "role": "fixer",
+      "action": "minimal",
+      "source": "model",
+      "at": "2026-12-22T17:52:31.719Z"
+    },
+    {
+      "role": "reporter",
+      "action": "validation",
+      "source": "model",
+      "at": "2026-12-22T17:52:33.647Z"
+    },
+    {
+      "role": "scout",
+      "action": "dep-f7b8398e3aa91d1d",
+      "source": "constraint",
+      "at": "2026-12-22T17:52:33.737Z"
+    },
+    {
+      "role": "triage",
+      "action": "proceed",
+      "source": "model",
+      "at": "2026-12-22T17:52:34.411Z"
+    },
+    {
+      "role": "fixer",
+      "action": "reconstruct",
+      "source": "model",
+      "at": "2026-12-22T17:52:39.000Z"
+    },
+    {
+      "role": "reporter",
+      "action": "validation",
+      "source": "model",
+      "at": "2026-12-22T17:52:42.369Z"
+    },
+    {
+      "role": "scout",
+      "action": "dep-f7b8398e3aa91d1d",
+      "source": "constraint",
+      "at": "2026-12-22T17:52:42.430Z"
+    },
+    {
+      "role": "triage",
+      "action": "proceed",
+      "source": "model",
+      "at": "2026-12-22T17:52:43.185Z"
+    },
+    {
+      "role": "fixer",
+      "action": "context",
+      "source": "model",
+      "at": "2026-12-22T17:52:50.346Z"
+    },
+    {
+      "role": "reporter",
+      "action": "validation",
+      "source": "model",
+      "at": "2026-12-22T17:52:55.060Z"
+    }
+  ],
+  "author": {
+    "id": "fixer",
+    "role": "fixer"
+  },
+  "reason": "ATTEMPTS_EXHAUSTED",
+  "verdict": "needs_human",
+  "ended": "2026-12-22T17:52:55.066Z"
+}

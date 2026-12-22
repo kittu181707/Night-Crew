@@ -1,3 +1,4 @@
+import { isScalar, parseDocument } from 'yaml';
 import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
@@ -23,18 +24,25 @@ function proposal(item: WorkItem, source: string) {
   }
   if (item.class !== 'dependency_bumps') throw new Error();
   // Give the model just the selected declaration. Never pass scripts or unrelated dependencies.
-  const lines = source.split('\n');
-  const matches = lines.filter((line) => line.trimStart().startsWith('"' + item.name + '":'));
-  const original = matches[0];
-  const spec = original?.match(/:\s*"([~^]?)(\d+\.\d+\.\d+)",?\s*$/);
-  if (matches.length !== 1 || !original || !spec?.[2]) throw new Error();
+  const manifest = JSON.parse(source);
+  const doc = parseDocument(source, { uniqueKeys:true, strict:true });
+  if (doc.errors.length || doc.warnings.length) throw new Error();
+  const sections = ['dependencies','devDependencies','optionalDependencies']
+    .filter(section => Object.hasOwn(manifest[section] ?? {}, item.name));
+  const section = sections[0];
+  if (!section || sections.length !== 1) throw new Error();
+  const node = doc.getIn([section, item.name], true);
+  if (!isScalar(node) || !node.range || typeof node.value !== 'string') throw new Error();
+  const [start, end] = node.range;
+  const spec = /^([~^]?)(\d+\.\d+\.\d+)$/.exec(node.value);
+  if (!spec || node.value !== manifest[section][item.name] || source.slice(start,end) !== JSON.stringify(node.value)) throw new Error();
   const wanted = (spec[1] ?? '') + item.wanted;
-  const input = JSON.stringify({ [item.name]: spec[1] + spec[2] }, null, 2) + '\n';
+  const input = JSON.stringify({ [item.name]: node.value }, null, 2) + '\n';
   return { file: 'package.json', input, task: 'Set the version of ' + item.name + ' to exactly "' + wanted + '".',
     accept(text: string) {
-      if (JSON.stringify(JSON.parse(text)) !== JSON.stringify({ [item.name]: wanted })) throw new Error();
-      const newLine = original.replace('"' + spec[1] + spec[2] + '"', '"' + JSON.parse(text)[item.name] + '"');
-      return lines.map((line) => line === original ? newLine : line).join('\n');
+      const response = JSON.parse(text);
+      if (JSON.stringify(response) !== JSON.stringify({ [item.name]: wanted })) throw new Error();
+      return source.slice(0,start) + JSON.stringify(response[item.name]) + source.slice(end);
     } };
 }
 

@@ -14,7 +14,7 @@ The test begins at the post-merge boundary and exercises no public GitHub mutati
 
 ## Public fork status
 
-Only the isolated fault test above proves a real red gate followed by an automatic revert and restored tree. The public [Level 2 trial](supervised.md#level-2-dependency-trial) stopped before publication. A pinned-head squash, matching merged tree and parent, post-merge Cloud gate, and a revert on a public red gate all remain unproven on the fork. No fault was introduced there.
+Only the isolated fault test above proves a real red gate followed by an automatic revert and restored tree. The public [Level 2 trial](supervised.md#level-2-dependency-trial) stopped before publication. A pinned-head squash, matching merged tree and parent, post-merge Cloud gate, and a revert on a public red gate all remain unproven on the fork. The [subsequent recovery trial](supervised.md#recovery-after-a-policy-refusal) advanced past four refused changes and stopped before publication. No fault was introduced there.
 
 ## Reproduce
 

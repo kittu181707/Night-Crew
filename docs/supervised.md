@@ -62,3 +62,27 @@ These probes did not create branches, refresh the lockfile, run the target suite
 The [journal](../runs/trial-merge-auto.jsonl) ended in REFUSED_BY_TRIAGE. This is the generic policy refusal code. The model had requested verification. The deterministic check stopped publication. No branch, test suite, PR, merger decision, squash or post-merge gate followed. The earlier PRs remained untouched.
 
 A separate read-only diagnosis reapplied the recorded patch to the pinned manifest and ran a fresh Docker lockfile refresh. It reproduced the refusal. The target lock entry changed its dependencies field alongside version, resolved and integrity. The [29.1.0 metadata](https://registry.npmjs.org/@rollup%2fplugin-commonjs/29.1.0) requires picomatch ^4.0.2 and [29.1.2](https://registry.npmjs.org/@rollup%2fplugin-commonjs/29.1.2) requires ^4.0.4. The [policy](../src/policy/dependencies.ts) requires that field to remain identical. The original trace did not retain the generated lockfile. No alternative package was substituted or policy changed.
+
+## Recovery after a policy refusal
+
+[trial-merge-recovery](../runs/trial-merge-recovery) — supervised trial, not qualifying unattended evidence. [Journal](../runs/trial-merge-recovery.jsonl) · [Trace](../runs/trial-merge-recovery/trace.jsonl) · [Policy](../policies/trials/trial-merge-recovery.yml)
+
+The operator launched the recovery mode once on December 22. The baseline gate matched bf225cfc. Seven eligible candidates remained after existing PRs #1 and #2 were excluded. Omega chose each item from the remaining queue. The same policy digest as trial-merge-auto kept the one-PR and one-merge limits.
+
+| In selection order | Decision | Result |
+| --- | --- | --- |
+| @rollup/plugin-commonjs | Dependency requirements changed | Refused before publication |
+| @rollup/plugin-node-resolve | Dependency requirements changed | Refused before publication |
+| @typescript-eslint/eslint-plugin | Diff exceeded limits | Refused before publication |
+| @typescript-eslint/parser | Diff exceeded limits | Refused before publication |
+| glob | Three invalid input attempts | Stopped for review |
+
+Four refusals led to four fresh Scout decisions. The remaining two candidates were never started. No target branch, suite, PR, merge or post-merge gate was reached. The trace records Gemini returning 27 successful responses, one HTTP 503 and two failed requests around the 25-second timeout. Groq returned three successful responses as Omega's fallback. Tirion used its local profile for the four accepted manifest proposals. The fifth item's adapter rejected the input before any model invocation. The trace's tirion_started marks adapter entry. See the worker field on each receipt for actual provider calls.
+
+### Recovery boundaries
+
+The supervised driver accepts recover-dependencies with a fresh trial ID and matching policy under policies/trials. It requires Level 2, only dependency updates, one PR and one merge. It reuses the persisted queue. Only REFUSED_BY_TRIAGE and DIFF_TOO_LARGE refusals with no prepared head, publication or usage permit another candidate. A changed base aborts recovery. Worker exhaustion, deferrals, failed checks and any PR stop further selection. Each proposal patch has its item ID and attempt number. The ordinary overnight loop retains its own schedule, pacing and limits.
+
+### Direct dependency parser correction
+
+[trial-manifest-scope](../runs/trial-manifest-scope) — supervised trial, not qualifying unattended evidence. The earlier line matcher counted both the direct glob declaration and Mocha's nested override. After the recovery trial stopped, the adapter was changed to locate a unique direct dependency by its parsed source range. It rejects duplicate keys and conflicting direct sections. A separate isolated [Tirion patch](../runs/trial-manifest-scope/proposal.patch) changed only the direct version from ^15.0.2 to ^15.0.9. The probe took 5,930 ms. It did not validate lockfile eligibility or run the merge workflow. The recovery trial used the earlier parser and its receipts remain unchanged.

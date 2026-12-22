@@ -15,10 +15,11 @@ import { runCrew } from '../dist/src/crew/run.js';
 import { createModel } from '../dist/src/crew/models.js';
 
 const [runId, itemId, extra] = process.argv.slice(2);
-const autoDependency = itemId === 'auto-dependency';
+const recovery = itemId === 'recover-dependencies';
+const autoDependency = itemId === 'auto-dependency' || recovery;
 if (!/^trial-[a-z0-9-]{1,36}$/.test(runId ?? '') ||
   (!autoDependency && !/^(sonar|dep)-[a-f0-9]{16}$/.test(itemId ?? '')) || extra) {
-  throw new Error('Supply a trial ID and an exact live item ID or auto-dependency');
+  throw new Error('Supply a trial ID and an exact live item ID, auto-dependency or recover-dependencies');
 }
 const directory = 'runs';
 const path = join(directory,runId);
@@ -44,7 +45,7 @@ const exact = items => {
 if (existsSync(path) || existsSync(path + '.jsonl')) throw new Error('Use a new trial ID');
 mkdirSync(path, { recursive:true });
 const record = data => appendFileSync(join(path,'trace.jsonl'),JSON.stringify({at:new Date().toISOString(),...data}) + '\n',{flush:true});
-record({runId, itemId, level, workerRoute:worker.route, policyHash:lock.hash, maxItems:1, kind:'supervised trial, not qualifying unattended evidence'});
+record({runId, itemId, level, workerRoute:worker.route, policyHash:lock.hash, ...(recovery ? {recoverDependencies:true} : {maxItems:1}), kind:'supervised trial, not qualifying unattended evidence'});
 const routes = autoDependency ? ['gemini','groq'].flatMap(provider => {
   const prefix = provider.toUpperCase();
   const model = env[prefix + '_MODEL'];
@@ -104,7 +105,7 @@ docker.audit = async (...args) => {
   record({event:'dependency_choices', base, available:available.map(item => item.id), excluded});
   if (await git.base() !== base) throw new Error('Target changed during discovery');
   lock.assertUnchanged();
-  if (available.length < 2) throw new Error('Expected at least two eligible unclaimed live dependency findings');
+  if (!recovery && available.length < 2) throw new Error('Expected at least two eligible unclaimed live dependency findings');
   // No ranking, slicing or selection here: Omega Scout receives every choice.
   return available;
 };
@@ -112,15 +113,15 @@ const edit = tirion.edit.bind(tirion);
 tirion.edit = async (...args) => {
   const [,item,source,attempt] = args;
   const start = Date.now();
-  record({event:'tirion_started', item, attempt});
+  record({event:'tirion_started', itemId:item.id, item, attempt});
   try {
     const text = await edit(...args);
     const file = item.path ?? 'package.json';
-    writeFileSync(join(path,'tirion-' + attempt + '.patch'),createPatch(file,source,text),{flag:'wx'});
-    record({event:'tirion_completed', attempt, ms:Date.now()-start});
+    writeFileSync(join(path,'tirion-' + (recovery ? item.id + '-' : '') + attempt + '.patch'),createPatch(file,source,text),{flag:'wx'});
+    record({event:'tirion_completed', itemId:item.id, attempt, ms:Date.now()-start});
     return text;
   } catch (error) {
-    record({event:'tirion_failed',attempt, ms:Date.now()-start});
+    record({event:'tirion_failed',itemId:item.id, attempt, ms:Date.now()-start});
     throw error;
   }
 };
@@ -180,11 +181,20 @@ try {
     lock.assertUnchanged();
   }
   phase = 'crew';
-  const results = await runCrew({directory,runId,lock,model,maxItems:1,
+  const results = await runCrew({directory,runId,lock,model,
+    ...(recovery ? {recoverDependencies:true} : {maxItems:1}),
     ...(autoDependency ? {scoutWindow:Number.MAX_SAFE_INTEGER} : {}),
     services:{git,sonar,docker,tirion}});
   process.stdout.write(JSON.stringify(results,null,2) + '\n');
-  if (results.length !== 1 || results[0].verdict !== (isSource ? 'pr_open' : 'merged')) process.exitCode = 1;
+  const refusals = results.slice(0,-1);
+  const success = recovery
+    ? results.at(-1)?.verdict === 'merged' && !!results.at(-1)?.merged &&
+      results.filter(result => result.verdict === 'merged').length === 1 &&
+      refusals.every(result => result.verdict === 'refused' && result.head === undefined && result.pr === undefined &&
+        ['REFUSED_BY_TRIAGE','DIFF_TOO_LARGE'].includes(result.reason))
+    : results.length === 1 && results[0].verdict === (isSource ? 'pr_open' : 'merged');
+  record({event:'trial_completed', success, items:results.map(result => ({itemId:result.item.id, verdict:result.verdict, reason:result.reason, merged:result.merged}))});
+  if (!success) process.exitCode = 1;
 } catch {
   record({event:'trial_failed', phase});
   process.stderr.write('Supervised trial failed; inspect the trace and crew journal.\n');

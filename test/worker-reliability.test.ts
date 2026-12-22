@@ -161,3 +161,20 @@ test('a recovered worker keeps both provider outcomes and must still clear verif
   const page = await readFile(join(options.directory, options.runId,'index.html'),'utf8');
   assert.match(page, /local · RATE_LIMIT → groq · completed/);
 });
+
+test('only the direct version token changes even when a nested override has the same value', async () => {
+  const worker = new Tirion('worker', async command => {
+    assert.ok(!command.input?.includes('overrides'));
+    return reply('{"library":"^1.2.4"}');
+  });
+  for (const nested of ['^1.2.3','^0.9.1']) {
+    const prefix = '{"overrides":{"tool":{"library":"' + nested + '"}},\r\n  "devDependencies":{"library": ';
+    assert.equal(await worker.edit(policy(), dependency, prefix + '"^1.2.3"}}\r\n', 1, 'Minimal'),
+      prefix + '"^1.2.4"}}\r\n');
+  }
+  for (const text of ['{"overrides":{"library":"^1.2.3"}}',
+    '{"dependencies":{"library":"^1.2.3","library":"^1.2.3"}}',
+    '{"dependencies":{"library":"^1.2.3"},"devDependencies":{"library":"^1.2.3"}}']) {
+    await rejects(worker.edit(policy(), dependency, text, 1, 'Minimal'), 'INVALID_CHANGE');
+  }
+});

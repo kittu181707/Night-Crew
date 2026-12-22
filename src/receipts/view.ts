@@ -12,6 +12,7 @@ export function key(r: Receipt) { return r.item.id + '-' + r.base; }
 
 export function decision(r: Receipt) {
   if (!r.ended) return 'Check the last recorded stage before continuing.';
+  if (r.lockConflict) return [r.reason, r.lockConflict.replaceAll('_', ' ').toLowerCase()].join(' · ');
   if (r.verdict === 'pr_open') return 'Review PR #' + r.pr + ' and decide whether to merge.';
   if (r.reason === 'AGENT_DEFERRED') return 'Review the held change and decide whether to proceed.';
   if (r.verdict === 'needs_human') return 'Inspect the last attempt and decide whether to retry.';
@@ -58,7 +59,7 @@ export function receiptPage(r: Receipt, events: readonly RunEvent[]) {
     ? `<p><a href="${esc(r.url)}/files">Review diff on GitHub ↗</a> · <a href="${esc(r.url)}/checks">Analysis checks ↗</a></p>` : '';
   const diff = r.diff ? `${esc(r.diff.files)} files · ${esc(r.diff.lines)} lines changed` : 'No verified diff recorded';
   const attempts = r.attempts.map((a) => `<li>${esc(a.strategy ?? 'Proposal')} · ${esc(a.result)}</li>`).join('');
-  const evidence = `<article><b>${diff}</b>${pr}<p>${esc(r.reason ?? decision(r))}</p>
+  const evidence = `<article><b>${diff}</b>${pr}<p>${esc(r.lockConflict ? decision(r) : r.reason ?? decision(r))}</p>
     <code>Base · ${esc(r.base)}</code><code>Head · ${esc(r.head)}</code>
     <code>Policy · ${esc(r.policyHash)}</code><code>Author · ${esc(r.author?.id)} / Verifier · ${esc(r.verifier?.id)}</code>
     ${r.merged ? '<code>Merge · ' + esc(r.merged) + '</code>' : ''}${r.reverted ? '<code>Revert · ' + esc(r.reverted) + '</code>' : ''}</article>

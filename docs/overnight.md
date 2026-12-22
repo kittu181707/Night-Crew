@@ -54,4 +54,4 @@ Omega's daily schedule queues one explicitly selected night through its due-task
 
 ## Evidence
 
-The JSONL log, original receipts, `observe.jsonl` measurements, `unstarted.txt` and offline report live under `runs/`. Review actual timestamps, events, waits, failures and changes before claiming any duration. Keep the [process kill](reports.md) and [sandbox rollback](rollback.md) separate from unattended evidence. Historical public PRs came from a supervised Level 1 run. The [supervised Level 2 trial](supervised.md) stopped before publication.
+The JSONL log, original receipts, `observe.jsonl` measurements, `unstarted.txt` and offline report live under `runs/`. Review actual timestamps, events, waits, failures and changes before claiming any duration. Keep the [process kill](reports.md) and [sandbox rollback](rollback.md) separate from unattended evidence. Historical public PRs came from a supervised Level 1 run. The [supervised recovery trial](supervised.md#recovery-after-a-policy-refusal) continued after four refusals and stopped before publication. A public Level 2 merge remains unverified.

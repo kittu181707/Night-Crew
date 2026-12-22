@@ -1,3 +1,4 @@
+import { lockConflict } from '../policy/dependencies.js';
 import { isDeepStrictEqual } from 'node:util';
 import { branchFor, type Pull } from '../adapters/github.js';
 import { WorkerFailure, strategies, type Attempt } from '../adapters/tirion.js';
@@ -100,7 +101,15 @@ async function publish(ctx: Context, job: Job) {
   }
   const permission = { action: 'pr', usage: state.usage } as const;
   const approved = verifyChange(policy, r.item, proposal, permission);
-  if (!approved.ok) return stop(r, approved.reason, 'refused');
+  if (!approved.ok) {
+    if (approved.reason === 'REFUSED_BY_TRIAGE' && r.item.class === 'dependency_bumps') {
+      const lockfile = proposal.find(change => change.path === 'package-lock.json');
+      if (lockfile?.before && lockfile.after) {
+        r.lockConflict = lockConflict(r.item.name, lockfile.before, lockfile.after);
+      }
+    }
+    return stop(r, approved.reason, 'refused');
+  }
   if (await git.base() !== r.base) return stop(r, 'BASE_MOVED');
   if (!r.head) {
     r.head = await git.prepare(r.base, proposal);

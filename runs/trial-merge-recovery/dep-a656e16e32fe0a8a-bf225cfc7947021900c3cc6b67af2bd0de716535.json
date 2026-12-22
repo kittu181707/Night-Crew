@@ -1,0 +1,70 @@
+{
+  "item": {
+    "class": "dependency_bumps",
+    "name": "@rollup/plugin-node-resolve",
+    "current": "16.0.3",
+    "wanted": "16.1.0",
+    "id": "dep-a656e16e32fe0a8a"
+  },
+  "policyHash": "b1943cb6eee94d7bf98ab99a0442bc1e3c5c75c7b1fba08783e04924e6f13ebd",
+  "base": "bf225cfc7947021900c3cc6b67af2bd0de716535",
+  "started": "2026-12-22T17:50:23.922Z",
+  "attempts": [
+    {
+      "n": 1,
+      "strategy": "Make the smallest direct edit.",
+      "worker": [
+        {
+          "call": 1,
+          "provider": "local",
+          "outcome": "completed"
+        }
+      ],
+      "result": "REFUSED_BY_TRIAGE"
+    }
+  ],
+  "decisions": [
+    {
+      "role": "scout",
+      "action": "dep-a656e16e32fe0a8a",
+      "source": "model",
+      "at": "2026-12-22T17:50:23.927Z"
+    },
+    {
+      "role": "triage",
+      "action": "proceed",
+      "source": "model",
+      "at": "2026-12-22T17:50:25.559Z"
+    },
+    {
+      "role": "fixer",
+      "action": "minimal",
+      "source": "model",
+      "at": "2026-12-22T17:50:31.295Z"
+    },
+    {
+      "role": "verifier",
+      "action": "verify",
+      "source": "model",
+      "at": "2026-12-22T17:50:46.856Z"
+    },
+    {
+      "role": "reporter",
+      "action": "risk",
+      "source": "model",
+      "at": "2026-12-22T17:50:51.571Z"
+    }
+  ],
+  "author": {
+    "id": "fixer",
+    "role": "fixer"
+  },
+  "verifier": {
+    "id": "verifier",
+    "role": "verifier"
+  },
+  "lockConflict": "DEPENDENCY_REQUIREMENTS_CHANGED",
+  "reason": "REFUSED_BY_TRIAGE",
+  "verdict": "refused",
+  "ended": "2026-12-22T17:50:51.605Z"
+}

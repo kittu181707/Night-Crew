@@ -110,3 +110,20 @@ export function verifyDependencyFiles(item: Bump, manifestBefore: string, manife
     return equal(without(a, mutable), without(b, mutable));
   } catch { return false; }
 }
+
+// Explain a rejection only. No diagnostic can authorize a change.
+export function lockConflict(name: string, before: string, after: string) {
+  try {
+    const original = object(json(before).packages);
+    const proposed = object(json(after).packages);
+    const target = 'node_modules/' + name;
+    const a = object(original[target]);
+    const b = object(proposed[target]);
+    if (!equal(a.dependencies, b.dependencies)) return 'DEPENDENCY_REQUIREMENTS_CHANGED';
+    if (!equal(without(original, ['', target]), without(proposed, ['', target]))) return 'OTHER_PACKAGES_CHANGED';
+    if (!equal(without(a, ['version', 'resolved', 'integrity']), without(b, ['version', 'resolved', 'integrity']))) {
+      return 'PACKAGE_METADATA_CHANGED';
+    }
+  } catch { return 'INVALID_LOCK_ENTRY'; }
+  return undefined;
+}

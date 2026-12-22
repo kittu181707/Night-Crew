@@ -28,6 +28,8 @@ export interface Options {
   services: Services;
   model: ModelProvider;
   maxItems?: number;
+  /** Supervised Level 2: continue only after an unused pre-publication policy refusal. */
+  recoverDependencies?: boolean;
   gateTimeoutMs?: number;
   scoutWindow?: number;
   overnight?: { until: number; intervalMs: number; now: () => number; sleep: (ms: number) => Promise<void> };
@@ -50,6 +52,7 @@ export interface Receipt {
   ended?: string;
   verdict?: 'refused' | 'failed' | 'needs_human' | 'pr_open' | 'merged' | 'reverted' | 'read_only';
   reason?: Reason;
+  lockConflict?: ReturnType<typeof import('../policy/dependencies.js').lockConflict>;
   attempts: { n: Attempt; strategy: string; worker?: WorkerTrace[]; failure?: WorkerFailureCode; result?: Reason | 'pass' }[];
   decisions?: { role: Role; action: string; source: 'model' | 'constraint'; at: string }[];
   author?: AgentIdentity;

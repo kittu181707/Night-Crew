@@ -9,6 +9,12 @@ import { turn } from './decisions.js';
 import { discover, scout, screen, fix, verify } from './steps.js';
 import type { Context, Options, Job, Receipt, State } from './contracts.js';
 
+function recoverable(receipt: Receipt) {
+  return receipt.verdict === 'refused' && receipt.head === undefined && receipt.pr === undefined
+    && receipt.merged === undefined && receipt.reverted === undefined
+    && (receipt.reason === 'REFUSED_BY_TRIAGE' || receipt.reason === 'DIFF_TOO_LARGE');
+}
+
 const stages = { scout: 'scout', triage: 'triage', fixer: 'fix', verifier: 'verify', merger: 'merge', reporter: 'report' } as const;
 
 function record(options: Options, receipt: Receipt) {
@@ -151,6 +157,7 @@ async function wait(ctx: Context, log: RunLog, observe: boolean, paceUntil?: num
     observations(ctx);
   }
   if (!ctx.state.active && head !== ctx.state.base) {
+    if (ctx.recoverDependencies) throw new Error('Target changed during refusal recovery');
     ctx.state.base = head;
     delete ctx.state.baseline;
     delete ctx.state.baselineFlakyRetry;
@@ -183,6 +190,18 @@ async function execute(options: Options, journal: Journal, log: RunLog) {
   };
   while (clock || state.active || !state.queue || state.queue.length) {
     lock.assertUnchanged();
+    if (options.recoverDependencies && !state.active) {
+      // Check before any base refresh or discovery: only policy refusals may
+      // consume another distinct item from the persisted queue.
+      if (state.usage.prs !== 0 || state.usage.merges !== 0 || !state.receipts.every(recoverable)) break;
+      if (await git.base() !== state.base) throw new Error('Target changed during refusal recovery');
+      if (state.queue) {
+        const completed = new Set(state.receipts.map(r => r.item.id));
+        state.queue = state.queue.filter(item => !completed.has(item.id));
+        ctx.save();
+        if (!state.queue.length) break;
+      }
+    }
     if (!state.active && expired()) {
       if (state.checkpoint && state.checkpoint.phase !== 'finished') deadline();
       break;
@@ -197,6 +216,7 @@ async function execute(options: Options, journal: Journal, log: RunLog) {
     if (!state.active && state.queue) {
       const head = await git.base();
       if (head !== state.base) {
+        if (options.recoverDependencies) throw new Error('Target changed during refusal recovery');
         state.base = head;
         delete state.baseline;
         delete state.baselineFlakyRetry;
@@ -205,6 +225,7 @@ async function execute(options: Options, journal: Journal, log: RunLog) {
     }
     if (!state.queue) {
       state.queue = await discover(ctx);
+      if (options.recoverDependencies && await git.base() !== state.base) throw new Error('Target changed during refusal recovery');
       if (clock) {
         // discover excludes completed IDs; retain the existing BASE_MOVED retry cap too.
         state.queue = state.queue.filter(item => state.receipts.filter(r => r.item.id === item.id && r.reason === 'BASE_MOVED').length < 3);
@@ -295,6 +316,17 @@ export async function runCrew(options: Options): Promise<Receipt[]> {
   const { directory, runId, lock } = options;
   for (const limit of [options.maxItems, options.gateTimeoutMs, options.scoutWindow]) {
     if (limit !== undefined && (!Number.isSafeInteger(limit) || limit < 1)) throw new Error('Invalid run limit');
+  }
+  if (options.recoverDependencies !== undefined && typeof options.recoverDependencies !== 'boolean') {
+    throw new Error('Invalid refusal recovery option');
+  }
+  if (options.recoverDependencies) {
+    const { policy } = lock;
+    if (options.maxItems !== undefined || options.overnight || policy.trust_level !== 2
+      || policy.limits.max_prs_per_night !== 1 || policy.limits.max_merges_per_night !== 1
+      || !policy.classes.dependency_bumps.enabled || policy.classes.sonar_fixes.enabled) {
+      throw new Error('Incompatible refusal recovery options');
+    }
   }
   if (options.overnight) {
     const { until, intervalMs, now, sleep } = options.overnight;
