@@ -52,6 +52,7 @@ export async function screen(ctx: Context, job: Job, action: string) {
   const allowed = authorizeAction(policy, 'pr', ctx.state.usage);
   if (!allowed.ok) return stop(r, allowed.reason, 'refused');
   const git = ctx.services.git;
+  if (await git.hasOpenItem?.(r.item.id)) return stop(r, 'DUPLICATE_WORK', 'refused');
   const name = branchFor(r.item.id, r.base);
   const existing = await git.head(name) ?? await git.find(name);
   const base = verifyBase(r.base, await git.base(), !!existing);

@@ -19,10 +19,10 @@ const writes: [string, string, unknown][] = [
   ['/git/trees', 'POST', tree], ['/git/commits', 'POST', commit], ['/git/refs', 'POST', ref],
   ['/pulls', 'POST', pull], ['/pulls/7/merge', 'PUT', merge], ['/git/refs/heads/main', 'PATCH', patch],
 ];
-function fixture(level = 2, handler?: Run, guard = () => {}) {
+function fixture(level = 2, handler?: Run, guard = () => {}, baseBranch = 'main') {
   const calls: Command[] = [];
   const lock = { policy: policy({ trust_level: level,
-    target: { repo: 'owner/fork', base_branch: 'main', sonar_project_key: 'test' } }),
+    target: { repo: 'owner/fork', base_branch: baseBranch, sonar_project_key: 'test' } }),
   hash: 'locked', assertUnchanged: guard };
   const execute: Run = async (command) => {
     calls.push(command);
@@ -51,6 +51,31 @@ test('fork transport permits exactly the GitHub read surface, even at level zero
     assert.equal(command.file, 'gh');
     assert.equal(command.timeout, 30000);
   }
+});
+
+test('open-item reads permit only the exact serialized query and cannot broaden writes', async () => {
+  const query = new URLSearchParams({ state: 'open', base: 'main', per_page: '100' }).toString();
+  const { transport, calls } = fixture(0);
+  await transport(new URL(root + '/pulls?' + query));
+  assert.equal(calls.length, 1);
+  const invalid = [
+    'state=open&base=other&per_page=100', 'state=all&base=main&per_page=100',
+    'state=closed&base=main&per_page=100', 'state=open&base=main',
+    'state=open&base=main&per_page=99', 'state=open&base=main&per_page=101',
+    'base=main&state=open&per_page=100', 'state=open&base=%6dain&per_page=100',
+    query + '&state=all', query + '&base=other', query + '&per_page=1', query + '&page=2',
+    query + '&head=owner%3Amain', query + '&_method=DELETE', query + '&',
+  ];
+  for (const value of invalid) await assert.rejects(transport(new URL(root + '/pulls?' + value)));
+  for (const method of ['POST', 'PUT', 'PATCH', 'DELETE', 'HEAD']) {
+    await assert.rejects(transport(new URL(root + '/pulls?' + query), json(method, pull)));
+  }
+  await assert.rejects(transport(new URL(root + '/pulls?' + query), { body: '{}' }));
+  assert.equal(calls.length, 1);
+
+  const encoded = fixture(0, async () => ({ code: 0, stdout: 'HTTP/2.0 200 OK\n\n[]' }), undefined, 'release/next');
+  assert.equal(await new GitHub(encoded.lock, 'owner', '', encoded.transport).hasOpenItem('item'), false);
+  assert.equal(encoded.calls[0]?.args[5], '/repos/owner/fork/pulls?state=open&base=release%2Fnext&per_page=100');
 });
 
 test('fork transport accepts only exact write shapes and passes JSON exclusively through stdin', async () => {

@@ -51,6 +51,7 @@ function writeBody(path: string, method: string, input: unknown, lock: LockedPol
 
 function readable(url: URL, path: string, lock: LockedPolicy): boolean {
   if (path === '/pulls') {
+    if (url.search === '?' + new URLSearchParams({ state: 'open', base: lock.policy.target.base_branch, per_page: '100' }).toString()) return true;
     const owner = lock.policy.target.repo.split('/')[0]!;
     const head = url.searchParams.get('head');
     if (!head?.startsWith(owner + ':') || !branch.test(head.slice(owner.length + 1))) return false;

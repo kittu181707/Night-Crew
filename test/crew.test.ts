@@ -3,6 +3,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runCrew } from '../src/crew/run.js';
+import { branchFor } from '../src/adapters/github.js';
 import { parseRunLog } from '../src/state/run-log.js';
 import { fixture } from './crew-fixture.js';
 import { counts, dependency, dependencyChanges, shaA, shaB, sonar, source } from './policy-fixtures.js';
@@ -83,6 +84,52 @@ test('unexpected work or altered published contents stop before tests', async (t
     assert.ok(['DUPLICATE_WORK', 'BLOCKED_PATH', 'BASE_MOVED'].includes(result!.reason!));
     if (cause !== 'base') assert.equal(calls.tests + calls.pulls, 0);
   }
+});
+
+test('cross-revision open work is refused by triage before any worker or write', async (t) => {
+  const { options, services, calls } = fixture(t);
+  const checked: string[] = [];
+  services.git.hasOpenItem = async id => { checked.push(id); return true; };
+  services.git.head = async () => { throw new Error('revision-specific lookup must not be needed'); };
+  const [result] = await runCrew(options);
+  assert.deepEqual(checked, [sonar.id]);
+  assert.equal(result?.reason, 'DUPLICATE_WORK');
+  assert.equal(result?.verdict, 'refused');
+  assert.equal(result?.attempts.length, 0);
+  assert.deepEqual(calls, { fixes: 0, refs: 0, pulls: 0, merges: 0, reverts: 0, tests: 0 });
+});
+
+test('a negative cross-revision lookup retains revision-specific duplicate and base checks', async (t) => {
+  for (const cause of ['none', 'branch', 'pull', 'base']) {
+    const { options, services, calls, remote } = fixture(t);
+    options.maxItems = 1;
+    services.git.hasOpenItem = async () => {
+      if (cause === 'base') remote.base = shaB;
+      return false;
+    };
+    if (cause === 'branch') remote.head = shaB;
+    if (cause === 'pull') {
+      const repo = { full_name: options.lock.policy.target.repo };
+      remote.pull = { number: 7, state: 'open', merged_at: null, merge_commit_sha: null,
+        head: { ref: branchFor(sonar.id, shaA), sha: shaB, repo }, base: { ref: 'main', sha: shaA, repo } };
+    }
+    const [result] = await runCrew(options);
+    if (cause === 'none') assert.equal(result?.verdict, 'pr_open');
+    else {
+      assert.equal(result?.reason, cause === 'base' ? 'BASE_MOVED' : 'DUPLICATE_WORK');
+      assert.equal(calls.fixes + calls.refs + calls.pulls + calls.tests, 0);
+    }
+  }
+});
+
+test('ambiguous open-item reads abort before the worker, while dry runs remain offline-compatible', async (t) => {
+  const failed = fixture(t);
+  failed.services.git.hasOpenItem = async () => { throw new Error('incomplete listing'); };
+  await assert.rejects(runCrew(failed.options), /incomplete listing/);
+  assert.equal(failed.calls.fixes + failed.calls.refs + failed.calls.pulls + failed.calls.tests, 0);
+  const dry = fixture(t, 0);
+  dry.services.git.hasOpenItem = async () => { throw new Error('must not query'); };
+  assert.equal((await runCrew(dry.options))[0]?.verdict, 'read_only');
 });
 
 test('failed build, fewer tests or an unrelated Sonar result never grant approval', async (t) => {

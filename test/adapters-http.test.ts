@@ -84,6 +84,48 @@ test('GitHub refuses unexpected permissions, drift, truncated trees and ambiguou
   assert.equal(await mock([ref]).github.head(name), shaB);
 });
 
+test('GitHub finds open maintenance items across base revisions using a read-only base-filtered query', async () => {
+  const old = { ...pr, title: 'Night Crew maintenance item' };
+  assert.notEqual(old.head.ref, branchFor('item', shaB));
+  const { github, calls } = mock([[old]], 0);
+  assert.equal(await github.hasOpenItem('item'), true);
+  assert.deepEqual(calls, [{
+    path: 'https://api.github.com/repos/owner/fork/pulls?state=open&base=main&per_page=100', method: 'GET', body: {},
+  }]);
+  assert.equal(await mock([[]], 0).github.hasOpenItem('item'), false);
+});
+
+test('GitHub open-item matching rejects title, state, repository, base and branch lookalikes', async () => {
+  const row = { ...pr, title: 'Night Crew maintenance item' };
+  const other = { full_name: 'other/fork' };
+  const mismatches = [
+    ...['Night Crew maintenance Item', 'Night Crew maintenance item-extra', 'Night Crew maintenance item\n',
+      'prefix Night Crew maintenance item'].map(title => ({ ...row, title })),
+    { ...row, state: 'closed' },
+    { ...row, head: { ...row.head, repo: other } },
+    { ...row, base: { ...row.base, repo: other } },
+    { ...row, head: { ...row.head, repo: null } },
+    { ...row, base: { ...row.base, repo: null } },
+    { ...row, base: { ...row.base, ref: 'other' } },
+    ...['main', 'nightcrew/free-form', name + '\n', name + '-extra', name.toUpperCase(), 'prefix/' + name]
+      .map(ref => ({ ...row, head: { ...row.head, ref } })),
+  ];
+  for (const mismatch of mismatches) assert.equal(await mock([[mismatch]]).github.hasOpenItem('item'), false);
+  assert.equal(await mock([mismatches.concat(row)]).github.hasOpenItem('item'), true);
+});
+
+test('GitHub open-item lookup fails closed on incomplete, malformed or failed listings', async () => {
+  const row = { ...pr, title: 'Night Crew maintenance other' };
+  const full = Array.from({ length: 100 }, () => row);
+  const { github, calls } = mock([full]);
+  await assert.rejects(github.hasOpenItem('item'), /GitHub state mismatch/);
+  assert.equal(calls.length, 1);
+  assert.equal(await mock([[...full.slice(1), { ...row, title: 'Night Crew maintenance item' }]]).github.hasOpenItem('item'), true);
+  for (const response of [Array(101).fill(row), [{ title: row.title }], {}, new Response(null, { status: 403 })]) {
+    await assert.rejects(mock([response]).github.hasOpenItem('item'));
+  }
+});
+
 const listing = { pullRequests: [{ key: '7', commit: { sha: shaA } }] };
 const gate = { projectStatus: { status: 'OK' } };
 const paging = { total: 2 };

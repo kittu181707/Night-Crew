@@ -93,6 +93,20 @@ export class GitHub {
     return list[0] && this.validate(list[0], name);
   }
 
+  async hasOpenItem(id: string) {
+    const query = new URLSearchParams({ state: 'open', base: this.target.base_branch, per_page: '100' });
+    const itemSide = z.object({ ref: z.string(), repo: z.object({ full_name: z.string() }).nullable() });
+    const list = await this.request(this.root + '/pulls?' + query, z.array(z.object({
+      title: z.string(), state: z.enum(['open', 'closed']), head: itemSide, base: itemSide,
+    })).max(100));
+    if (list.some(pr => pr.state === 'open' && pr.title === 'Night Crew maintenance ' + id
+      && pr.head.repo?.full_name === this.target.repo && pr.base.repo?.full_name === this.target.repo
+      && pr.base.ref === this.target.base_branch && /^nightcrew\/[0-9a-f]{32}(?![\s\S])/.test(pr.head.ref))) return true;
+    // A full page cannot prove absence; never start another worker on an incomplete view.
+    ensure(list.length < 100);
+    return false;
+  }
+
   async diff(base: string, head: string): Promise<FileChange[]> {
     const file = z.object({ filename: z.string(), status: z.literal('modified') });
     const data = await this.request(this.root + '/commits/' + sha.parse(head),

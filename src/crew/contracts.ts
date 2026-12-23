@@ -17,7 +17,7 @@ export interface Measurement {
 }
 export interface Services {
   measure?(sha: string): Promise<Measurement>;
-  git: Partial<Pick<GitHub, 'has'>> & Pick<GitHub, 'base' | 'head' | 'file' | 'find' | 'prepare' | 'publish' | 'diff' | 'open' | 'merge' | 'revert' | 'matches'>;
+  git: Partial<Pick<GitHub, 'has' | 'hasOpenItem'>> & Pick<GitHub, 'base' | 'head' | 'file' | 'find' | 'prepare' | 'publish' | 'diff' | 'open' | 'merge' | 'revert' | 'matches'>;
   sonar: Pick<Sonar, 'scout' | 'gate'>;
   docker: Pick<Sandbox, 'audit' | 'refresh' | 'test'>;
   tirion: Pick<Tirion, 'edit'>;
