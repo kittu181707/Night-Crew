@@ -2,9 +2,15 @@
 
 **Unrecorded plan · 180 seconds · Record only after the real unattended run**
 
-Follow one real overnight maintenance item with a real diff and revision-matched SonarQube PR analysis from finding to receipt. Keep its item ID and relevant candidate SHA visible in the overnight scenes. A failed repair is a valid ending. Never invent success. The recovery scene uses a separate job and may use another item.
+Follow one real overnight maintenance item from discovery to receipt. If it reaches a PR, show the real diff and revision-matched SonarQube PR analysis. Keep its item ID and relevant candidate SHA visible in the overnight scenes. A failed repair is a valid ending. Never invent success. The recovery scene uses a separate job and may use another item.
 
 Bracketed fields below are production placeholders, never spoken copy. Fill them only from actual observations before recording. Spoken lines are in blockquotes. Adjust them to match the evidence, keeping the seven intervals unchanged. If a required view or result is missing, leave the recording blocked rather than substituting a mock.
+
+### If the unattended run creates no PR
+
+Keep the full six-hour log and one actual refusal on screen. Use the impact details to show exactly which file or dependency requirements would have changed. Say “The crew stopped before it opened a PR.” Only show these details when the receipt contains them. For a deferral or outage, show the recorded reason instead.
+
+For the diff and gate segment, switch to a clearly labelled supervised trial, name its run ID and show its own receipt. Return to the unattended run for the timeline and totals. Explain how much time went to read-only monitoring. Leave any missing data marked unavailable.
 
 ## 0:00 to 0:20 · Can you trust this PR?
 
@@ -70,7 +76,7 @@ Production fields — [separate recovery run ID], [isolated target], [same item 
 
 **Narration**
 
-> Now I'll stop a separate job while the Verifier is running. Watch the item ID and the commit. After restart, Omega picks up at the saved checkpoint and checks GitHub for existing work. The same PR is still here, and there's no duplicate.
+> Now I'll stop a separate job while the Verifier is running. Watch the item ID and the commit. After restart, watch where Omega resumes. I can compare the log and the actual repository state before and after the interruption.
 
 Use that final sentence only if the comparison proves it. Otherwise disclose the failure and block any crash-safety claim.
 
@@ -102,7 +108,7 @@ If comparable measurements or Level 0 are unavailable, say so plainly instead of
 
 ## Evidence checklist before recording
 
-- [ ] One real overnight item has a real diff and matching PR analysis, traceable from finding through attempts to receipt and actual disposition.
+- [ ] One real overnight item is traceable through its recorded disposition. Any separate supervised PR evidence carries its own run ID and a visible label.
 - [ ] Tirion's real stored development session, matching diff and Omega's real Tirion invocation are available. Video capture begins only after the unattended run.
 - [ ] Both repositories have revision-matched check output and SonarQube analyses on real code.
 - [ ] The unattended run has six or more real hours of timestamped activity and evidence of no human interaction.

@@ -6,9 +6,16 @@ The dependency PR is green. Did the fix pass the original tests, or did the agen
 
 Night Crew is an overnight maintenance crew for GitHub repositories. Each proposed change comes with a receipt you can open in the morning to see what changed, which tests ran and why the crew accepted or refused it.
 
-**Under development.** The event log, [policy layer](docs/policy.md) and [service adapters](docs/adapters.md) are implemented. The policy layer includes deterministic checks and adversarial unit tests. The [setup checks](docs/smoke-test.md) are complete. The [six Omega agents](docs/crew.md) choose actions from live evidence, record decisions and resume from local checkpoints. See the [read-only run](runs/omega-review/) for a model-selected queue with no package filter. The [two-item Level 1 trial](docs/level-one-trial.md) includes the interrupted first attempt and both verified fork PRs. The [offline Morning Report](docs/reports.md) is available. The [rollback test](docs/rollback.md) and [overnight preflight](docs/overnight.md) are available. The six-hour run is still pending.
+## Evidence you can inspect
 
-**December 21 readiness update.** [Supervised trial evidence](docs/supervised.md) records three deferred source trials, a dependency trial that stopped before merge, two passing Omega route probes and a failed headless Tirion probe. The [preflight](runs/preflight.json) checks the fork. Check [host readiness](docs/overnight.md#windows-launch-checklist) separately before launch.
+| Question | Evidence |
+| --- | --- |
+| Can it make a real change? | Omega selected [PR #1](https://github.com/kittu181707/night-crew-highlightjs/pull/1) from two existing Level 1 PRs. Tirion reproduced the patch and the crew squash-merged it after fresh verification in a [supervised Level 2 trial](docs/supervised.md#december-23-level-2-review). |
+| When does it say no? | [Seven autonomous refusals](runs/trial-merge-dec23/index.html) show the limits on diff size and changes to other dependency requirements. |
+| What survives a restart? | The [process interruption test](docs/reports.md) shows a local Level 0 restart. The [isolated rollback test](docs/rollback.md) separately covers a red gate. |
+| Did it run unattended? | The six-hour run is pending. The [launch checklist](docs/overnight.md) separates host readiness, repository checks and the scheduled window. |
+
+The [six Omega agents](docs/crew.md) choose actions using live evidence. [Policy checks](docs/policy.md) constrain every write. The [Morning Report](docs/reports.md) opens offline and links decisions to the underlying receipts.
 
 [Repository](https://github.com/kittu181707/Night-Crew) · [SonarQube Cloud dashboard](https://sonarcloud.io/summary/overall?id=kittu181707_Night-Crew) · [MIT license](LICENSE)
 

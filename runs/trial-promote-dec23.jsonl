@@ -1,0 +1,14 @@
+{"agent":"system","itemId":null,"stage":"run","event":"started","policyHash":"b1943cb6eee94d7bf98ab99a0442bc1e3c5c75c7b1fba08783e04924e6f13ebd","timestamp":"2026-12-23T00:54:33.735Z","runId":"trial-promote-dec23"}
+{"agent":"scout","itemId":null,"stage":"scout","event":"started","timestamp":"2026-12-23T00:54:39.132Z","runId":"trial-promote-dec23"}
+{"agent":"scout","itemId":"dep-7a4fd9756a62e845","stage":"scout","event":"completed","timestamp":"2026-12-23T00:54:39.145Z","runId":"trial-promote-dec23"}
+{"agent":"triage","itemId":"dep-7a4fd9756a62e845","stage":"triage","event":"started","timestamp":"2026-12-23T00:54:40.468Z","runId":"trial-promote-dec23"}
+{"agent":"triage","itemId":"dep-7a4fd9756a62e845","stage":"triage","event":"completed","timestamp":"2026-12-23T00:54:43.135Z","runId":"trial-promote-dec23"}
+{"agent":"fixer","itemId":"dep-7a4fd9756a62e845","stage":"fix","event":"started","timestamp":"2026-12-23T00:54:43.557Z","runId":"trial-promote-dec23"}
+{"agent":"fixer","itemId":"dep-7a4fd9756a62e845","stage":"fix","event":"completed","attempt":1,"timestamp":"2026-12-23T00:54:57.874Z","runId":"trial-promote-dec23"}
+{"agent":"verifier","itemId":"dep-7a4fd9756a62e845","stage":"verify","event":"started","timestamp":"2026-12-23T00:54:58.526Z","runId":"trial-promote-dec23"}
+{"agent":"verifier","itemId":"dep-7a4fd9756a62e845","stage":"verify","event":"completed","attempt":1,"timestamp":"2026-12-23T00:56:45.484Z","runId":"trial-promote-dec23"}
+{"agent":"merger","itemId":"dep-7a4fd9756a62e845","stage":"merge","event":"started","timestamp":"2026-12-23T00:56:46.500Z","runId":"trial-promote-dec23"}
+{"agent":"merger","itemId":"dep-7a4fd9756a62e845","stage":"merge","event":"completed","attempt":1,"timestamp":"2026-12-23T00:58:30.244Z","runId":"trial-promote-dec23"}
+{"agent":"reporter","itemId":"dep-7a4fd9756a62e845","stage":"report","event":"started","timestamp":"2026-12-23T00:58:31.211Z","runId":"trial-promote-dec23"}
+{"agent":"reporter","itemId":"dep-7a4fd9756a62e845","stage":"report","event":"completed","attempt":1,"timestamp":"2026-12-23T00:58:31.232Z","runId":"trial-promote-dec23"}
+{"agent":"system","itemId":null,"stage":"run","event":"completed","timestamp":"2026-12-23T00:58:31.315Z","runId":"trial-promote-dec23"}
