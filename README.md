@@ -121,8 +121,8 @@ Read [setup status](docs/setup-status.md), [target selection and Level 0 owner p
 
 ## How we built Night Crew
 
-Tirion was our main coding tool. Its ChatGPT-backed sessions wrote the policy checks, run log, recovery tests, GitHub transport and other components. When we hit provider limits, we also used Tirion with Groq for drafts. Codex handled setup and verification, implemented additional adapters and integration logic, revised generated code and prepared documentation. We tried Ollama for the audit parser without a confirmed edit.
+Tirion was our main coding tool. Its ChatGPT-backed sessions wrote the policy checks, run log, recovery tests, GitHub transport and other components. When we hit provider limits, we also used Tirion with Groq for drafts. Codex handled setup and verification, implemented additional adapters and integration logic, revised generated code and prepared documentation. We tried Ollama for the audit parser without a confirmed edit. The team also reviewed feedback from Claude about attribution and launch timing.
 
-The [Tirion build history](docs/built-with-tirion.md) covers 48 recorded sessions through the supervised Level 2 release. Two were setup probes. Of the other 46, 22 recorded successful file writes, 18 returned text drafts and six had no confirmed output. The index links to matching code in Git and explains why those counts cannot establish a percentage of authorship.
+The [Tirion build history](docs/built-with-tirion.md) covers 48 recorded sessions through the supervised Level 2 release. Two were setup probes. Of the other 46, 22 recorded successful file writes, 18 returned text drafts and six had no confirmed output. Three later sessions wrote the [morning handover and tests](https://github.com/kittu181707/Night-Crew/commit/0a3ba819b268c73b6bdf6b7a738b57648ee126d4), bringing the recorded total to 51. The index links to matching code in Git and explains why those counts cannot establish a percentage of authorship.
 
 At runtime, six Omega agents use Gemini with Groq fallback for decisions. The Fixer delegates edits to Tirion. Docker runs the independent checks and SonarQube Cloud supplies the quality gates.

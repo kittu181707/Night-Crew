@@ -24,3 +24,9 @@ After installing dependencies with `npm ci --ignore-scripts`, run `npm run build
 A refreshed proposal records the declared range, locked version and line count against the policy cap. Other lockfile entries exclude the root and direct target. Requirement changes are counted by section and name, with up to five safe example names. These figures describe proposed file changes. A refusal can have impact data even though nothing reached GitHub.
 
 During scheduled waits, the crew samples the current branch. The report reads observe.jsonl, counts partial samples, and links to the raw observations. SonarQube gate and new-issue counts come from a single analysis verified against the sampled revision before and after reading measures. Project totals are separate. Missing results stay unknown. Wall time includes pacing, monitoring and interruptions. Historical receipts without these fields still render.
+
+## Morning handover
+
+When a scheduled run contains observations, the report leads with one action and links to its receipt where available. It prioritizes reverts and failures, then unfinished work, gate discrepancies, human review and refusals. Expand the remaining items to see each reason and next step. Each item and base revision pair counts once in this section. The overall report counters use the latest disposition per item.
+
+The latest observation shows the revision, gate, new issues and time. A later operational event can make a sample stale. The normal run completion marker alone does not. Elapsed time and wait events are separate measurements. The report does not infer productive hours. Older reports without samples keep their original layout.

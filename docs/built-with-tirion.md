@@ -1,6 +1,16 @@
 # Built with Tirion
 
-This is a retrospective audit of [release a1d582f](https://github.com/kittu181707/Night-Crew/tree/a1d582f). It covers the build through the supervised Level 2 merge. Runtime edits in throwaway worker profiles are outside this count.
+The first audit covers [release a1d582f](https://github.com/kittu181707/Night-Crew/tree/a1d582f). It covers the build through the supervised Level 2 merge. Runtime edits in throwaway worker profiles are outside this count.
+
+## Morning handover follow-up
+
+Three additional ChatGPT-backed Tirion sessions wrote the [handover change](https://github.com/kittu181707/Night-Crew/commit/0a3ba819b268c73b6bdf6b7a738b57648ee126d4). The five source and test files were copied from Tirion's isolated checkout and compared byte for byte. Codex reviewed the change, requested fixes and ran checks. This brings the total to **51 recorded sessions**, including 25 with successful project-related writes, 18 text drafts, six without a confirmed edit or completed code draft and two setup probes.
+
+| UTC on Dec 23 | Session prefix | Successful writes | Work |
+| --- | --- | ---: | --- |
+| 01:19 | e6311097 | 6 | Added the handover, connected report generation and rendering, and wrote tests in test/handover.test.ts and test/report.test.ts. |
+| 01:24 | 5a071ab3 | 5 | Refined priority, stale-sample detection, receipt grouping and presentation in src/report/handover.ts and its tests. |
+| 01:28 | aa0de9a1 | 1 | Fixed a quote escape in the test and added explicit sort comparators to the handover and its tests. |
 
 ## What the history establishes
 
