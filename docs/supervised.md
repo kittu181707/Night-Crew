@@ -132,3 +132,5 @@ node scripts/replay-finding.js trial-review-binding-retry
 ```
 
 It checks the public PR revisions against the receipt and the original issue against Cloud. It then analyzes the one affected file at both revisions in a fresh local project with the same rule active. The local issue key must go from open to fixed with no unresolved match remaining. The JSON receipt records both image IDs. Tags can move, and any change to the live PR base or head causes the replay to stop. A local result cannot authorize a merge or establish that Cloud closed its own issue. Run this separately from an unattended shift.
+
+In the published replay receipt, the issue and profile fields named key are labeled issueId and profileId to distinguish public identifiers from credentials. Their values are unchanged.

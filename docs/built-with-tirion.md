@@ -128,3 +128,5 @@ Codex combined the test edits, applied the owner's limits and schedule, ran chec
 ### Independent local SonarQube replay
 
 The Tirion session list also shows four completed sessions in the replay checkout. Sessions c5ebf6dd and 5587c658 developed the local scanner, evidence checks and tests. Session 747c4476 corrected profile assignment and scan inputs. Session 5800e783 handled missing analyzer metadata and separated failure stages. Codex ran the Docker scans and checked the receipts.
+
+Session 7eb9e3a8 pinned the Docker executable and restricted the API endpoint to the validated loopback port after Cloud flagged S4036 and S5332.

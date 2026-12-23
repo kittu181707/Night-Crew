@@ -1,0 +1,77 @@
+{
+  "kind": "independent-local-same-rule-reproduction",
+  "label": "Independent local same-rule reproduction only; NOT Cloud resolution or merge permission.",
+  "timestamp": "2026-12-23T09:15:32.271Z",
+  "verdict": "reproduced_locally",
+  "transitions": {
+    "analyses": [
+      {
+        "id": "011d6ae3-a3f1-493a-ba2e-d25634d4f44f",
+        "revision": "b7a93a58316c9dcb70511ad036681fe4785ce540",
+        "at": "2026-12-23T09:16:53+0000"
+      },
+      {
+        "id": "c27c2135-8a82-45b6-97e5-07f204d9ddd8",
+        "revision": "b2631a3e56ca23bea8f1a5e4580469d94631b8e1",
+        "at": "2026-12-23T09:19:33+0000"
+      }
+    ],
+    "original": {
+      "issueId": "5520d2e5-d4f5-4dc1-9623-0f7aa6b8aeb5",
+      "rule": "javascript:S6861",
+      "component": "replay-4f91d35a-0e0d-48e8-a4bb-0d86638116c1:src/languages/lib/java.js",
+      "line": 6,
+      "status": "OPEN",
+      "issueStatus": "OPEN"
+    },
+    "unresolvedForRuleFile": 0,
+    "final": {
+      "issueId": "5520d2e5-d4f5-4dc1-9623-0f7aa6b8aeb5",
+      "status": "CLOSED",
+      "issueStatus": "FIXED",
+      "resolution": "FIXED"
+    }
+  },
+  "trial": "trial-review-binding-retry",
+  "prUrl": "https://github.com/kittu181707/night-crew-highlightjs/pull/4",
+  "policyHash": "9f025b9f1fc04ce05423ad6fe6f06625a9c566fe37b4cee46c7c5275eabf13c3",
+  "rule": "javascript:S6861",
+  "path": "src/languages/lib/java.js",
+  "base": "b7a93a58316c9dcb70511ad036681fe4785ce540",
+  "head": "b2631a3e56ca23bea8f1a5e4580469d94631b8e1",
+  "cloudSource": {
+    "issueId": "AaKXfgJtuEQoGrBCOdCP",
+    "rule": "javascript:S6861",
+    "component": "kittu181707_night-crew-highlightjs:src/languages/lib/java.js",
+    "line": 6
+  },
+  "files": [
+    {
+      "revision": "b7a93a58316c9dcb70511ad036681fe4785ce540",
+      "sha256": "fbf10928a3f5058b3992b764675cb99e8bd4a4a8455819e8d06aaa919205051b",
+      "bytes": 1123
+    },
+    {
+      "revision": "b2631a3e56ca23bea8f1a5e4580469d94631b8e1",
+      "sha256": "10c5e6bd0675118d1c4d6c657b04a6663e479cd6a4008d1860214f75a43a6a44",
+      "bytes": 1125
+    }
+  ],
+  "localProject": "replay-4f91d35a-0e0d-48e8-a4bb-0d86638116c1",
+  "server": {
+    "image": "sonarqube:community",
+    "imageId": "sha256:823d10b1fb7b1524c9abd339f13caefbe52a5d1e26f5b3d436099b0aa7e941dc",
+    "version": "26.12.0.136340"
+  },
+  "scanner": {
+    "image": "sonarsource/sonar-scanner-cli:latest",
+    "imageId": "sha256:8bb84373f00346f9a579adb7ccb2999f8cd050ab7167fa9ae08a16069de03c84",
+    "analyzerVersion": null,
+    "version": "8.5.0.16571"
+  },
+  "profile": {
+    "profileId": "b8142ef7-bd6f-4024-bbde-07265384c691",
+    "ruleActive": true
+  },
+  "ended": "2026-12-23T09:21:42.811Z"
+}

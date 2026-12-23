@@ -24,12 +24,24 @@ let stage = 'INPUT_INVALID';
 let directory;
 let containerAttempted = false;
 // Deliberately do not inherit Cloud/GitHub tokens or scanner configuration.
-const env = Object.fromEntries(['PATH', 'Path', 'SystemRoot', 'SYSTEMROOT', 'HOME', 'USERPROFILE',
+const env = Object.fromEntries(['SystemRoot', 'SYSTEMROOT', 'HOME', 'USERPROFILE',
   'TEMP', 'TMP', 'DOCKER_CONFIG'].filter(key => process.env[key]).map(key => [key, process.env[key]]));
+const trustedDocker = {
+  win32: {
+    executable: 'C:/Program Files/Docker/Docker/resources/bin/docker.exe',
+    path: 'C:/Program Files/Docker/Docker/resources/bin;C:/Windows/System32',
+  },
+  linux: { executable: '/usr/bin/docker', path: '/usr/bin:/bin' },
+  darwin: {
+    executable: '/Applications/Docker.app/Contents/Resources/bin/docker',
+    path: '/Applications/Docker.app/Contents/Resources/bin:/usr/bin:/bin',
+  },
+}[process.platform];
 const command = (args, extraEnv = {}, versionOnly = false) => {
-  const result = spawnSync('docker', args, {
+  assert.ok(trustedDocker);
+  const result = spawnSync(trustedDocker.executable, args, {
     encoding: 'utf8', windowsHide: true, timeout: 360000, maxBuffer: 4 * 1024 * 1024,
-    env: { ...env, ...extraEnv }, stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...env, ...extraEnv, PATH: trustedDocker.path }, stdio: ['ignore', 'pipe', 'pipe'],
   });
   assert.ok(!result.error && result.status === 0);
   if (versionOnly) {
@@ -140,8 +152,12 @@ async function reproduce(item, receipt, sources) {
   docker('run', '--pull=never', '--rm', '-d', '--name', id, '-p', '127.0.0.1::9000',
     '-e', 'SONAR_ES_BOOTSTRAP_CHECKS_DISABLE=true', '--memory=3900m', serverId);
   const binding = docker('port', id, '9000');
-  assert.match(binding, /^127\.0\.0\.1:\d+$/);
-  const origin = new URL('http://' + binding + '/api/');
+  assert.match(binding, /^127\.0\.0\.1:\d{1,5}$/);
+  const port = Number(binding.slice('127.0.0.1:'.length));
+  assert.ok(Number.isInteger(port) && port > 0 && port <= 65535);
+  const origin = new URL('http://127.0.0.1/api/');
+  origin.port = String(port);
+  assert.equal(origin.hostname, '127.0.0.1');
   let password = 'admin';
   const apiStages = {
     'system/status': 'SERVER_READINESS_FAILED',
