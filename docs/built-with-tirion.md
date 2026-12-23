@@ -124,3 +124,7 @@ Tirion's session list showed nine completed sessions across the five checkouts f
 | 992d25d9 | Cleared S7737 in the preview helper |
 
 Codex combined the test edits, applied the owner's limits and schedule, ran checks, documented the results and published the release.
+
+### Independent local SonarQube replay
+
+The Tirion session list also shows four completed sessions in the replay checkout. Sessions c5ebf6dd and 5587c658 developed the local scanner, evidence checks and tests. Session 747c4476 corrected profile assignment and scan inputs. Session 5800e783 handled missing analyzer metadata and separated failure stages. Codex ran the Docker scans and checked the receipts.
