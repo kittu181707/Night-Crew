@@ -1,0 +1,13 @@
+{"agent":"system","itemId":null,"stage":"run","event":"started","policyHash":"9f025b9f1fc04ce05423ad6fe6f06625a9c566fe37b4cee46c7c5275eabf13c3","timestamp":"2026-12-23T04:04:36.441Z","runId":"trial-review-binding"}
+{"agent":"scout","itemId":null,"stage":"scout","event":"started","timestamp":"2026-12-23T04:04:38.399Z","runId":"trial-review-binding"}
+{"agent":"scout","itemId":"sonar-77829b836cbe2aed","stage":"scout","event":"completed","timestamp":"2026-12-23T04:04:38.414Z","runId":"trial-review-binding"}
+{"agent":"triage","itemId":"sonar-77829b836cbe2aed","stage":"triage","event":"started","timestamp":"2026-12-23T04:04:42.448Z","runId":"trial-review-binding"}
+{"agent":"triage","itemId":"sonar-77829b836cbe2aed","stage":"triage","event":"completed","timestamp":"2026-12-23T04:04:47.404Z","runId":"trial-review-binding"}
+{"agent":"fixer","itemId":"sonar-77829b836cbe2aed","stage":"fix","event":"started","timestamp":"2026-12-23T04:04:48.027Z","runId":"trial-review-binding"}
+{"agent":"fixer","itemId":"sonar-77829b836cbe2aed","stage":"fix","event":"completed","attempt":1,"timestamp":"2026-12-23T04:05:02.978Z","runId":"trial-review-binding"}
+{"agent":"verifier","itemId":"sonar-77829b836cbe2aed","stage":"verify","event":"started","timestamp":"2026-12-23T04:05:03.845Z","runId":"trial-review-binding"}
+{"agent":"verifier","itemId":"sonar-77829b836cbe2aed","stage":"verify","event":"refused","attempt":1,"reason":"DIFF_TOO_LARGE","timestamp":"2026-12-23T04:05:03.861Z","runId":"trial-review-binding"}
+{"agent":"merger","itemId":"sonar-77829b836cbe2aed","stage":"merge","event":"skipped","timestamp":"2026-12-23T04:05:03.912Z","runId":"trial-review-binding"}
+{"agent":"reporter","itemId":"sonar-77829b836cbe2aed","stage":"report","event":"started","timestamp":"2026-12-23T04:05:04.521Z","runId":"trial-review-binding"}
+{"agent":"reporter","itemId":"sonar-77829b836cbe2aed","stage":"report","event":"refused","attempt":1,"reason":"DIFF_TOO_LARGE","timestamp":"2026-12-23T04:05:04.555Z","runId":"trial-review-binding"}
+{"agent":"system","itemId":null,"stage":"run","event":"completed","timestamp":"2026-12-23T04:05:04.607Z","runId":"trial-review-binding"}

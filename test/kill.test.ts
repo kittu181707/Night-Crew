@@ -9,7 +9,7 @@ import type { Receipt, State } from '../src/crew/contracts.js';
 import { Journal } from '../src/state/journal.js';
 import { parseRunLog } from '../src/state/run-log.js';
 import type { KillState } from './kill-worker.js';
-import { shaA, shaB, sonar, source } from './policy-fixtures.js';
+import { dependency, dependencyChanges, shaA, shaB } from './policy-fixtures.js';
 
 const runId = 'plug';
 const hash = 'f'.repeat(64);
@@ -108,7 +108,7 @@ test('real Omega Level 2 resumes a SIGKILL during Verifier publication without d
   const interrupted = journalState(directory);
   assert.ok(interrupted.checkpoint, 'A real Omega checkpoint must survive the process kill');
   assert.notEqual(interrupted.finished, true);
-  assert.deepEqual(interrupted.active?.proposal, [source]);
+  assert.deepEqual(interrupted.active?.proposal, dependencyChanges());
   assert.equal(interrupted.active?.receipt.head, shaB);
   assert.equal(interrupted.active?.receipt.base, shaA);
   assert.equal(interrupted.active?.receipt.verdict, undefined);
@@ -131,7 +131,7 @@ test('real Omega Level 2 resumes a SIGKILL during Verifier publication without d
   assert.equal(receipts.length, 1);
   const receipt = receipts[0]!;
   assert.equal(receipt.verdict, 'merged');
-  assert.equal(receipt.item.id, sonar.id);
+  assert.equal(receipt.item.id, dependency.id);
   assert.equal(receipt.head, shaB);
   assert.equal(receipt.attempts.length, 1);
   assert.equal(receipt.attempts[0]?.result, 'pass');
@@ -157,7 +157,7 @@ test('real Omega Level 2 resumes a SIGKILL during Verifier publication without d
   assert.deepEqual(completed.receipts, receipts);
   assert.deepEqual(completed.usage, { prs: 1, merges: 1 });
   const receiptNames = readdirSync(join(directory, runId)).filter(name => name.endsWith('.json'));
-  assert.deepEqual(receiptNames, [sonar.id + '-' + shaA + '.json']);
+  assert.deepEqual(receiptNames, [dependency.id + '-' + shaA + '.json']);
   const receiptPath = join(directory, runId, receiptNames[0]!);
   const savedReceipt = readFileSync(receiptPath, 'utf8');
   assert.deepEqual(JSON.parse(savedReceipt), receipt);

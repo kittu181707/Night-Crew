@@ -12,6 +12,8 @@ import {
   type AgentWorkflowCheckpoint,
 } from '@future-agi/omega-core';
 
+import { holdReasons, isHold, type DecisionReason } from './reasons.js';
+
 export const roles = ['scout', 'triage', 'fixer', 'verifier', 'merger', 'reporter'] as const;
 export type Role = typeof roles[number];
 
@@ -65,7 +67,7 @@ export async function decide(model: ModelProvider, r: Parameters<ModelProvider['
 
 export async function orchestrate(
   input: { id: string },
-  handlers: Record<Role, (action: string, constrained: boolean) => Promise<void>>,
+  handlers: Record<Role, (action: string, constrained: boolean, reason?: DecisionReason) => Promise<void>>,
   save: (snapshot: AgentWorkflowCheckpoint) => void,
   session: Session,
   checkpoint?: AgentWorkflowCheckpoint
@@ -73,7 +75,7 @@ export async function orchestrate(
   const tools = new ToolRegistry();
   const executed = new Set<Role>();
   // Only an exact model choice or the single permitted action may reach a tool.
-  const actionMap = new Map<string, { action: string; constrained: boolean }>();
+  const actionMap = new Map<string, { action: string; constrained: boolean; reason?: DecisionReason }>();
 
   let failure: Error | undefined;
 
@@ -96,8 +98,23 @@ export async function orchestrate(
 
       const turn = await session.turn(r.agent.id as Role);
       const constrained = turn.choices.length === 1;
-      const action = constrained ? turn.choices[0]! : await decide(session.model, r, turn);
-      actionMap.set(expectedToolName, { action, constrained });
+      let action = constrained ? turn.choices[0]! : await decide(session.model, r, turn);
+      // Explanations cannot authorize tools or turn a hold into another attempt.
+      let reason: DecisionReason | undefined;
+      if (isHold(action)) reason = 'REASON_UNAVAILABLE';
+      if (!constrained && (isHold(action) || action === 'revise')) {
+        try {
+          reason = await decide(session.model, { ...r, agent: { ...r.agent, id: action === 'revise' ? 'revision_reason' : 'hold_reason' } }, {
+            instructions: 'Select the primary critique for this decision. Do not claim a check ran. All codes describe uncertainty or risk, not verified failures.',
+            choices: holdReasons,
+            evidence: { role: r.agent.id, action, evidence: turn.evidence },
+          }) as DecisionReason;
+        } catch {
+          reason = 'REASON_UNAVAILABLE';
+          if (action === 'revise') action = 'defer';
+        }
+      }
+      actionMap.set(expectedToolName, { action, constrained, ...(reason && { reason }) });
       return { content: '', toolCalls: [{ id: expectedToolName, name: expectedToolName, arguments: { action } }] };
     },
   };
@@ -122,7 +139,7 @@ export async function orchestrate(
               throw new Error('No action selected for role');
             }
 
-            await handlers[role](selected.action, selected.constrained);
+            await handlers[role](selected.action, selected.constrained, selected.reason);
             return { stage: role, result: selected.action };
           } catch (err) {
             failure = err instanceof Error ? err : new Error('Stage failed');

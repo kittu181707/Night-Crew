@@ -6,11 +6,11 @@ import type { Options, State } from '../src/crew/contracts.js';
 import { runCrew } from '../src/crew/run.js';
 import { Journal } from '../src/state/journal.js';
 import { parseRunLog } from '../src/state/run-log.js';
-import { fixture, modelFor } from './crew-fixture.js';
-import { dependency, shaA, shaB, sonar, source } from './policy-fixtures.js';
+import { dependencyFixture, modelFor } from './crew-fixture.js';
+import { dependency, dependencyChanges, shaA, shaB, sonar } from './policy-fixtures.js';
 
 function scheduled(t: TestContext, until = 25) {
-  const setup = fixture(t, 2);
+  const setup = dependencyFixture(t);
   let time = 0;
   const sleeps: number[] = [];
   setup.options.overnight = {
@@ -66,8 +66,8 @@ test('same-HEAD rediscovery finds live work and never reprocesses completed IDs'
   const { options, services, calls, now, sleeps } = scheduled(t, 30);
   let audits = 0;
   let scouts = 0;
-  services.docker.audit = async () => { audits++; return []; };
-  services.sonar.scout = async () => { scouts++; return now() >= 10 ? [sonar] : []; };
+  services.docker.audit = async () => { audits++; return now() >= 10 ? [dependency] : []; };
+  services.sonar.scout = async () => { scouts++; return []; };
   const receipts = await runCrew(options);
   assert.equal(receipts[0]?.verdict, 'merged');
   assert.equal(receipts.length, 1);
@@ -93,6 +93,7 @@ test('live audit refresh discovers new dependencies without a branch change', as
 test('measurement failures leave only actual successful samples in the journal and history', async (t) => {
   const { options, services, now } = scheduled(t);
   services.sonar.scout = async () => [];
+  services.docker.audit = async () => [];
   services.measure = async sha => {
     if (now() > 0) throw new Error('measurement unavailable');
     return { sha, at: new Date(now()).toISOString(), sonar: null, outdated: null };
@@ -134,8 +135,8 @@ test('PR exhaustion preserves usage and records unstarted findings separately', 
 
 test('in-flight Level 2 work finishes safely beyond expiry without starting another item', async (t) => {
   const { options, services, calls, setTime, sleeps } = scheduled(t, 5);
-  services.sonar.scout = async () => [sonar, { ...sonar, id: 'later' }];
-  services.tirion.edit = async () => { calls.fixes++; setTime(6); return source.after!; };
+  services.docker.audit = async () => [dependency, { ...dependency, id: 'later' }];
+  services.tirion.edit = async () => { calls.fixes++; setTime(6); return dependencyChanges()[0]!.after!; };
   await runCrew(options);
   const state = saved(options);
   assert.equal(state.receipts[0]?.verdict, 'merged');
@@ -182,7 +183,7 @@ test('an outage at expiry remains resumable and never reports false completion',
   await assert.rejects(runCrew(options), /deadline.*unfinished/);
   const state = saved(options);
   assert.equal(state.finished, undefined);
-  assert.equal(state.active?.proposal?.length, 1);
+  assert.deepEqual(state.active?.proposal, dependencyChanges());
   assert.deepEqual(state.checkpoint?.nextNodeIds, ['verifier']);
   assert.equal(calls.fixes, 1);
   assert.equal(calls.pulls, 0);
@@ -221,7 +222,7 @@ test('deadline is checked again after discovery and before selecting a new item'
 
 test('a model selection crossing the deadline cannot start its scout item', async (t) => {
   const { options, services, calls, setTime } = scheduled(t, 5);
-  services.sonar.scout = async () => [sonar, { ...sonar, id: 'later' }];
+  services.docker.audit = async () => [dependency, { ...dependency, id: 'later' }];
   options.model = modelFor((role, choices) => {
     if (role === 'scout') setTime(5);
     return choices[0]!;
@@ -233,7 +234,7 @@ test('a model selection crossing the deadline cannot start its scout item', asyn
 
 test('a single in-flight item can finish after expiry with a real final measurement', async (t) => {
   const { options, services, calls, setTime, now } = scheduled(t, 5);
-  services.tirion.edit = async () => { calls.fixes++; setTime(6); return source.after!; };
+  services.tirion.edit = async () => { calls.fixes++; setTime(6); return dependencyChanges()[0]!.after!; };
   services.measure = async sha => ({ sha, at: new Date(now()).toISOString(), sonar: 0, outdated: null });
   assert.equal((await runCrew(options))[0]?.verdict, 'merged');
   assert.equal(saved(options).finished, true);
@@ -258,6 +259,7 @@ test('a policy change during waiting fails closed instead of retrying', async (t
   let changed = false;
   options.lock = { ...options.lock, assertUnchanged() { if (changed) throw new Error('Policy changed'); } };
   services.sonar.scout = async () => [];
+  services.docker.audit = async () => [];
   options.overnight!.sleep = async ms => { sleeps.push(ms); setTime(now() + ms); changed = true; };
   await assert.rejects(runCrew(options), /Policy changed/);
   assert.deepEqual(sleeps, [10]);

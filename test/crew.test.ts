@@ -12,6 +12,11 @@ test('Level 1 verifies an actual remote diff, persists the verdict and stays idl
   const { options, calls } = fixture(t);
   const receipts = await runCrew(options);
   assert.equal(receipts[0]?.verdict, 'pr_open');
+  assert.deepEqual(receipts[0]?.finding, {
+    status: 'fixed', resolution: 'FIXED', itemId: sonar.id, rule: sonar.rule,
+    component: options.lock.policy.target.sonar_project_key + ':' + sonar.path,
+    pr: 1, head: shaB, revisionBefore: shaB, revisionAfter: shaB,
+  });
   const report = JSON.parse(readFileSync(join(options.directory, 'trial', sonar.id + '-' + shaA + '.json'), 'utf8'));
   assert.deepEqual(report, receipts[0]);
   assert.deepEqual(await runCrew(options), receipts);

@@ -1,8 +1,9 @@
 import type { Role } from './omega.js';
 import type { AgentWorkflowCheckpoint, ModelProvider } from '@future-agi/omega-core';
 import type { GitHub } from '../adapters/github.js';
-import type { Sonar } from '../adapters/sonar.js';
-import type { Attempt, Tirion, WorkerTrace, WorkerFailureCode } from '../adapters/tirion.js';
+import type { Sonar, FindingEvidence } from '../adapters/sonar.js';
+import type { DecisionReason } from './reasons.js';
+import type { Attempt, Tirion, VerifierFeedback, WorkerTrace, WorkerFailureCode } from '../adapters/tirion.js';
 import type { Sandbox } from '../adapters/sandbox.js';
 import type { FailureDetail, TestDiagnostics } from '../adapters/results.js';
 import type { AgentIdentity, FileChange, GateEvidence, Reason, TestCounts, WorkItem } from '../policy/check.js';
@@ -18,7 +19,7 @@ export interface Measurement {
 export interface Services {
   measure?(sha: string): Promise<Measurement>;
   git: Partial<Pick<GitHub, 'has' | 'hasOpenItem'>> & Pick<GitHub, 'base' | 'head' | 'file' | 'find' | 'prepare' | 'publish' | 'diff' | 'open' | 'merge' | 'revert' | 'matches'>;
-  sonar: Pick<Sonar, 'scout' | 'gate'>;
+  sonar: Pick<Sonar, 'scout' | 'gate'> & Partial<Pick<Sonar, 'finding'>>;
   docker: Pick<Sandbox, 'audit' | 'refresh' | 'test'>;
   tirion: Pick<Tirion, 'edit'>;
 }
@@ -35,6 +36,8 @@ export interface Options {
   recoverDependencies?: boolean;
   gateTimeoutMs?: number;
   scoutWindow?: number;
+  /** Read-only advisory lookup scoped to (base, item ID); never proposal or receipt evidence. */
+  readonly scoutPreview?: (base: string, id: string) => 'viable' | 'refused' | 'duplicate' | 'unknown' | 'errors' | undefined;
   overnight?: { until: number; intervalMs: number; now: () => number; sleep: (ms: number) => Promise<void> };
 }
 export type TestRun =
@@ -74,7 +77,11 @@ export interface Receipt {
   lockConflict?: ReturnType<typeof import('../policy/dependencies.js').lockConflict>;
   impact?: DependencyImpact;
   attempts: { n: Attempt; strategy: string; worker?: WorkerTrace[]; failure?: WorkerFailureCode; result?: Reason | 'pass' }[];
-  decisions?: { role: Role; action: string; source: 'model' | 'constraint'; at: string }[];
+  decisions?: { role: Role; action: string; source: 'model' | 'constraint'; at: string; reason?: DecisionReason }[];
+  /** Optional so historical receipts remain renderable without invented evidence. */
+  finding?: FindingEvidence;
+  verifierFeedback?: VerifierFeedback;
+  hold?: { role: Role; source: 'model' | 'constraint'; reason?: DecisionReason };
   author?: AgentIdentity;
   verifier?: AgentIdentity;
   head?: string;

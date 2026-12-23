@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fixture, modelFor } from './crew-fixture.js';
+import { dependencyFixture, fixture, modelFor } from './crew-fixture.js';
 import { runCrew } from '../src/crew/run.js';
 import { dependency, sonar } from './policy-fixtures.js';
 import { roles } from '../src/crew/omega.js';
@@ -8,12 +8,16 @@ import { createModel, type ModelRoute } from '../src/crew/models.js';
 import { receiptPage } from '../src/receipts/view.js';
 
 test('all six agents make independent choices including an enforceable merge hold', async (t) => {
-  const { options, services, calls } = fixture(t, 2);
+  const { options, services, calls } = dependencyFixture(t);
   options.maxItems = 1;
-  services.sonar.scout = async () => [sonar, { ...sonar, id: 'another' }];
+  services.docker.audit = async () => [dependency, { ...dependency, id: 'another' }];
   const callbacks: string[] = [];
   const desired: Record<string, string> = { scout:'another', fixer:'context', merger:'hold', reporter:'risk' };
   options.model = modelFor((role, choices, evidence) => {
+    if (role === 'hold_reason') {
+      assert.equal((evidence as { role: string }).role, 'merger');
+      return choices[0]!;
+    }
     callbacks.push(role);
     assert.doesNotMatch(JSON.stringify(evidence), /"proposal"|"policyHash"|"apiKey"/);
     if (role === 'verifier') assert.match(JSON.stringify(evidence), /"edits"/);
@@ -30,6 +34,8 @@ test('all six agents make independent choices including an enforceable merge hol
   assert.equal(calls.pulls, 1);
   assert.equal(calls.merges, 0);
   assert.equal(r.decisions?.filter((d) => d.source === 'model').length, 6);
+  assert.equal(r.hold?.role, 'merger');
+  assert.ok(r.hold?.reason);
   assert.match(receiptPage(r, []), /hold/);
 });
 
@@ -37,6 +43,7 @@ test('triage, fixer and verifier can withhold publication, and unknown actions a
   for (const agent of ['triage', 'fixer', 'verifier', 'invalid']) {
     const { options, calls } = fixture(t);
     options.model = modelFor((role, choices) => {
+      if (role === 'hold_reason') return choices[0]!;
       if (agent === 'invalid') return 'merge';
       return role === agent ? 'defer' : choices[0]!;
     });
@@ -49,7 +56,7 @@ test('triage, fixer and verifier can withhold publication, and unknown actions a
 
 test('missing or nonzero post-merge measurement never counts as a clean main branch', async (t) => {
   for (const measured of [null, 4]) {
-    const { services, options, calls } = fixture(t, 2);
+    const { services, options, calls } = dependencyFixture(t);
     services.sonar.gate = async (target, head) => ({ head, status:'OK', newIssues: target === 'main' ? measured : 0 });
     const [result] = await runCrew(options);
     assert.equal(result?.verdict, 'needs_human');
@@ -94,7 +101,7 @@ test('unavailable model and invalid run bounds fail closed', async (t) => {
 });
 
 test('a reporter outage resumes without replaying the completed merge', async (t) => {
-  const { options, calls } = fixture(t, 2);
+  const { options, calls } = dependencyFixture(t);
   options.model = modelFor((role, choices) => {
     if (role === 'reporter') throw new Error('private');
     return choices[0]!;

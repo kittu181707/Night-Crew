@@ -1,0 +1,35 @@
+{"at":"2026-12-23T04:05:38.613Z","runId":"trial-publish-drill","itemId":"recover-dependencies","level":2,"workerRoute":{"mode":"local","expectedProfile":"chatgpt"},"policyHash":"150081b333589e9fc1f018db0219e3598be55f0d4966b1ea7b07057a8a38249e","recoverDependencies":true,"kind":"supervised trial, not qualifying unattended evidence"}
+{"at":"2026-12-23T04:05:42.873Z","event":"gate","target":"main","expected":"607918db9df9e0af30881e381413509ea200e6c9","result":{"head":"607918db9df9e0af30881e381413509ea200e6c9","status":"OK","newIssues":0}}
+{"at":"2026-12-23T04:05:42.885Z","event":"baseline_gate","base":"607918db9df9e0af30881e381413509ea200e6c9","result":{"head":"607918db9df9e0af30881e381413509ea200e6c9","status":"OK","newIssues":0},"verified":{"ok":true}}
+{"at":"2026-12-23T04:06:43.931Z","event":"dependency_choices","base":"607918db9df9e0af30881e381413509ea200e6c9","available":["dep-4b2d2d6623f24820","dep-a656e16e32fe0a8a","dep-a36d58a18e74a302","dep-a908697cbf4a3ced","dep-87b801c409392a65","dep-c07559630d22bde0","dep-5b572252a67b66b0"],"excluded":[{"id":"dep-8014507cc4e63f82","reason":"DUPLICATE_WORK","branch":"nightcrew/6632617d91635911600b35e626518500","openItem":true}]}
+{"at":"2026-12-23T04:08:08.664Z","event":"dependency_previews","counts":{"inventory":7,"triaged":7,"viable":1,"refused":5,"duplicate":0,"unknown":0,"errors":1},"candidates":[{"id":"dep-4b2d2d6623f24820","status":"viable","reason":"PREVIEW_POLICY_OK"},{"id":"dep-a656e16e32fe0a8a","status":"refused","reason":"REFUSED_BY_TRIAGE"},{"id":"dep-a36d58a18e74a302","status":"refused","reason":"DIFF_TOO_LARGE"},{"id":"dep-a908697cbf4a3ced","status":"refused","reason":"DIFF_TOO_LARGE"},{"id":"dep-87b801c409392a65","status":"refused","reason":"REFUSED_BY_TRIAGE"},{"id":"dep-c07559630d22bde0","status":"errors","reason":"DUPLICATE_CHECK_FAILED"},{"id":"dep-5b572252a67b66b0","status":"refused","reason":"DIFF_TOO_LARGE"}],"base":"607918db9df9e0af30881e381413509ea200e6c9"}
+{"at":"2026-12-23T04:08:13.052Z","event":"model","provider":"gemini","model":"gemini-3.1-flash-lite","status":200,"ms":1353}
+{"at":"2026-12-23T04:08:14.226Z","event":"model","provider":"gemini","model":"gemini-3.1-flash-lite","status":200,"ms":639}
+{"at":"2026-12-23T04:08:19.710Z","event":"model","provider":"gemini","model":"gemini-3.1-flash-lite","status":200,"ms":952}
+{"at":"2026-12-23T04:08:21.046Z","event":"tirion_started","itemId":"dep-4b2d2d6623f24820","item":{"class":"dependency_bumps","name":"@rollup/plugin-commonjs","current":"29.1.0","wanted":"29.1.2","id":"dep-4b2d2d6623f24820"},"attempt":1}
+{"at":"2026-12-23T04:08:32.357Z","event":"tirion_completed","itemId":"dep-4b2d2d6623f24820","attempt":1,"ms":11310}
+{"at":"2026-12-23T04:08:41.211Z","event":"model","provider":"gemini","model":"gemini-3.1-flash-lite","status":200,"ms":1875}
+{"at":"2026-12-23T04:08:44.511Z","event":"drill_write_requested","op":"prepare"}
+{"at":"2026-12-23T04:08:58.254Z","event":"drill_write_completed","op":"prepare","sha":"c164d50e7df0b97e4048b8237780c52d55597583"}
+{"at":"2026-12-23T04:09:00.527Z","event":"drill_write_requested","op":"publish","branch":"nightcrew/d0cbd7949855bc74b6ccb1fb887a4d1c","head":"c164d50e7df0b97e4048b8237780c52d55597583"}
+{"at":"2026-12-23T04:09:03.527Z","event":"drill_write_completed","op":"publish","branch":"nightcrew/d0cbd7949855bc74b6ccb1fb887a4d1c","head":"c164d50e7df0b97e4048b8237780c52d55597583"}
+{"at":"2026-12-23T04:09:25.778Z","runId":"trial-publish-drill","itemId":"recover-dependencies","level":2,"workerRoute":{"mode":"local","expectedProfile":"chatgpt"},"policyHash":"150081b333589e9fc1f018db0219e3598be55f0d4966b1ea7b07057a8a38249e","recoverDependencies":true,"kind":"supervised trial, not qualifying unattended evidence"}
+{"at":"2026-12-23T04:09:29.549Z","event":"gate","target":"main","expected":"607918db9df9e0af30881e381413509ea200e6c9","result":{"head":"607918db9df9e0af30881e381413509ea200e6c9","status":"OK","newIssues":0}}
+{"at":"2026-12-23T04:09:29.552Z","event":"baseline_gate","base":"607918db9df9e0af30881e381413509ea200e6c9","result":{"head":"607918db9df9e0af30881e381413509ea200e6c9","status":"OK","newIssues":0},"verified":{"ok":true}}
+{"at":"2026-12-23T04:09:44.764Z","event":"suite_started","sha":"607918db9df9e0af30881e381413509ea200e6c9"}
+{"at":"2026-12-23T04:10:17.507Z","event":"suite_completed","sha":"607918db9df9e0af30881e381413509ea200e6c9","result":{"total":1844,"skipped":3,"failed":0,"assertions":159}}
+{"at":"2026-12-23T04:10:17.523Z","event":"suite_started","sha":"c164d50e7df0b97e4048b8237780c52d55597583"}
+{"at":"2026-12-23T04:10:50.634Z","event":"suite_completed","sha":"c164d50e7df0b97e4048b8237780c52d55597583","result":{"total":1844,"skipped":3,"failed":0,"assertions":159}}
+{"at":"2026-12-23T04:10:55.515Z","event":"drill_write_requested","op":"open","branch":"nightcrew/d0cbd7949855bc74b6ccb1fb887a4d1c","itemId":"dep-4b2d2d6623f24820"}
+{"at":"2026-12-23T04:10:59.394Z","event":"drill_write_completed","op":"open","pr":3}
+{"at":"2026-12-23T04:11:34.621Z","event":"gate","target":3,"expected":"c164d50e7df0b97e4048b8237780c52d55597583","result":{"head":"c164d50e7df0b97e4048b8237780c52d55597583","status":"OK","newIssues":0}}
+{"at":"2026-12-23T04:11:39.162Z","event":"model","provider":"gemini","model":"gemini-3.1-flash-lite","status":200,"ms":1140}
+{"at":"2026-12-23T04:11:51.653Z","event":"gate","target":3,"expected":"c164d50e7df0b97e4048b8237780c52d55597583","result":{"head":"c164d50e7df0b97e4048b8237780c52d55597583","status":"OK","newIssues":0}}
+{"at":"2026-12-23T04:11:53.121Z","event":"drill_write_requested","op":"merge","branch":"nightcrew/d0cbd7949855bc74b6ccb1fb887a4d1c","pr":3,"head":"c164d50e7df0b97e4048b8237780c52d55597583"}
+{"at":"2026-12-23T04:11:53.123Z","event":"squash_requested","pr":3,"expectedHead":"c164d50e7df0b97e4048b8237780c52d55597583","base":"607918db9df9e0af30881e381413509ea200e6c9"}
+{"at":"2026-12-23T04:12:00.508Z","event":"squash_completed","sha":"b7a93a58316c9dcb70511ad036681fe4785ce540"}
+{"at":"2026-12-23T04:12:00.519Z","event":"drill_write_completed","op":"merge","sha":"b7a93a58316c9dcb70511ad036681fe4785ce540"}
+{"at":"2026-12-23T04:12:02.952Z","event":"tree_and_parent","sha":"b7a93a58316c9dcb70511ad036681fe4785ce540","parent":"607918db9df9e0af30881e381413509ea200e6c9","treeSource":"c164d50e7df0b97e4048b8237780c52d55597583","match":true}
+{"at":"2026-12-23T04:13:19.319Z","event":"gate","target":"main","expected":"b7a93a58316c9dcb70511ad036681fe4785ce540","result":{"head":"b7a93a58316c9dcb70511ad036681fe4785ce540","status":"OK","newIssues":0}}
+{"at":"2026-12-23T04:13:20.498Z","event":"model","provider":"gemini","model":"gemini-3.1-flash-lite","status":200,"ms":1094}
+{"at":"2026-12-23T04:13:20.735Z","event":"trial_completed","success":true,"items":[{"itemId":"dep-4b2d2d6623f24820","verdict":"merged","merged":"b7a93a58316c9dcb70511ad036681fe4785ce540"}]}

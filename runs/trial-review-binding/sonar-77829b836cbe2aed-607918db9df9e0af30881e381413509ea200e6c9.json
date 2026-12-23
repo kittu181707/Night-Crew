@@ -1,0 +1,71 @@
+{
+  "item": {
+    "class": "sonar_fixes",
+    "id": "sonar-77829b836cbe2aed",
+    "path": "src/languages/lib/java.js",
+    "line": 6,
+    "rule": "javascript:S6861",
+    "type": "CODE_SMELL",
+    "severity": "CRITICAL"
+  },
+  "policyHash": "9f025b9f1fc04ce05423ad6fe6f06625a9c566fe37b4cee46c7c5275eabf13c3",
+  "base": "607918db9df9e0af30881e381413509ea200e6c9",
+  "started": "2026-12-23T04:04:38.401Z",
+  "attempts": [
+    {
+      "n": 1,
+      "strategy": "Make the smallest direct edit.",
+      "worker": [
+        {
+          "call": 1,
+          "provider": "local",
+          "outcome": "completed"
+        }
+      ],
+      "result": "DIFF_TOO_LARGE"
+    }
+  ],
+  "decisions": [
+    {
+      "role": "scout",
+      "action": "sonar-77829b836cbe2aed",
+      "source": "constraint",
+      "at": "2026-12-23T04:04:38.408Z"
+    },
+    {
+      "role": "triage",
+      "action": "proceed",
+      "source": "model",
+      "at": "2026-12-23T04:04:42.450Z"
+    },
+    {
+      "role": "fixer",
+      "action": "minimal",
+      "source": "model",
+      "at": "2026-12-23T04:04:48.028Z"
+    },
+    {
+      "role": "verifier",
+      "action": "verify",
+      "source": "model",
+      "at": "2026-12-23T04:05:03.846Z"
+    },
+    {
+      "role": "reporter",
+      "action": "risk",
+      "source": "model",
+      "at": "2026-12-23T04:05:04.527Z"
+    }
+  ],
+  "author": {
+    "id": "fixer",
+    "role": "fixer"
+  },
+  "verifier": {
+    "id": "verifier",
+    "role": "verifier"
+  },
+  "reason": "DIFF_TOO_LARGE",
+  "verdict": "refused",
+  "ended": "2026-12-23T04:05:04.547Z"
+}

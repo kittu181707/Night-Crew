@@ -75,7 +75,7 @@ for (const scope of ['baseline', 'candidate'] as const) {
 
 test('cached baseline carries its retry history into the next receipt and report', async t => {
   const { options, services, remote } = fixture(t);
-  services.sonar.scout = async () => [sonar, { ...sonar, id: 'next' }];
+  services.sonar.scout = async () => [sonar, { ...sonar, id: 'sonar-fedcba9876543210' }];
   const heads = new Map<string, string>();
   const publish = services.git.publish;
   services.git.publish = async (name, sha) => { heads.set(name, sha); await publish(name, sha); };
@@ -90,7 +90,7 @@ test('cached baseline carries its retry history into the next receipt and report
   assert.equal(baselineRuns, 2);
   assert.deepEqual(results.map(r => r.verdict), ['pr_open', 'pr_open']);
   assert.deepEqual(results[1]?.flaky_retry, results[0]?.flaky_retry);
-  const html = read(join(options.directory, 'trial', `next-${shaA}.html`));
+  const html = read(join(options.directory, 'trial', `sonar-fedcba9876543210-${shaA}.html`));
   assert.match(html, /flaky_retry · baseline/);
   assert.match(html, /Timeout of 2000ms exceeded/);
 });

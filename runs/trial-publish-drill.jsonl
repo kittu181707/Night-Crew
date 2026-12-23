@@ -1,0 +1,16 @@
+{"agent":"system","itemId":null,"stage":"run","event":"started","policyHash":"150081b333589e9fc1f018db0219e3598be55f0d4966b1ea7b07057a8a38249e","timestamp":"2026-12-23T04:05:43.825Z","runId":"trial-publish-drill"}
+{"agent":"scout","itemId":null,"stage":"scout","event":"started","timestamp":"2026-12-23T04:08:13.084Z","runId":"trial-publish-drill"}
+{"agent":"scout","itemId":"dep-4b2d2d6623f24820","stage":"scout","event":"completed","timestamp":"2026-12-23T04:08:13.097Z","runId":"trial-publish-drill"}
+{"agent":"triage","itemId":"dep-4b2d2d6623f24820","stage":"triage","event":"started","timestamp":"2026-12-23T04:08:14.239Z","runId":"trial-publish-drill"}
+{"agent":"triage","itemId":"dep-4b2d2d6623f24820","stage":"triage","event":"completed","timestamp":"2026-12-23T04:08:18.723Z","runId":"trial-publish-drill"}
+{"agent":"fixer","itemId":"dep-4b2d2d6623f24820","stage":"fix","event":"started","timestamp":"2026-12-23T04:08:19.716Z","runId":"trial-publish-drill"}
+{"agent":"fixer","itemId":"dep-4b2d2d6623f24820","stage":"fix","event":"completed","attempt":1,"timestamp":"2026-12-23T04:08:39.289Z","runId":"trial-publish-drill"}
+{"agent":"verifier","itemId":"dep-4b2d2d6623f24820","stage":"verify","event":"started","timestamp":"2026-12-23T04:08:41.217Z","runId":"trial-publish-drill"}
+{"agent":"system","itemId":null,"stage":"run","event":"resumed","policyHash":"150081b333589e9fc1f018db0219e3598be55f0d4966b1ea7b07057a8a38249e","timestamp":"2026-12-23T04:09:30.831Z","runId":"trial-publish-drill"}
+{"agent":"verifier","itemId":"dep-4b2d2d6623f24820","stage":"verify","event":"started","timestamp":"2026-12-23T04:09:31.061Z","runId":"trial-publish-drill"}
+{"agent":"verifier","itemId":"dep-4b2d2d6623f24820","stage":"verify","event":"completed","attempt":1,"timestamp":"2026-12-23T04:11:37.238Z","runId":"trial-publish-drill"}
+{"agent":"merger","itemId":"dep-4b2d2d6623f24820","stage":"merge","event":"started","timestamp":"2026-12-23T04:11:39.193Z","runId":"trial-publish-drill"}
+{"agent":"merger","itemId":"dep-4b2d2d6623f24820","stage":"merge","event":"completed","attempt":1,"timestamp":"2026-12-23T04:13:19.333Z","runId":"trial-publish-drill"}
+{"agent":"reporter","itemId":"dep-4b2d2d6623f24820","stage":"report","event":"started","timestamp":"2026-12-23T04:13:20.514Z","runId":"trial-publish-drill"}
+{"agent":"reporter","itemId":"dep-4b2d2d6623f24820","stage":"report","event":"completed","attempt":1,"timestamp":"2026-12-23T04:13:20.562Z","runId":"trial-publish-drill"}
+{"agent":"system","itemId":null,"stage":"run","event":"completed","timestamp":"2026-12-23T04:13:20.696Z","runId":"trial-publish-drill"}

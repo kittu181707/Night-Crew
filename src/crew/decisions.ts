@@ -1,4 +1,4 @@
-import { strategies } from '../adapters/tirion.js';
+import { sonarRuleContext, strategies } from '../adapters/tirion.js';
 import type { Context } from './contracts.js';
 import type { Role, Turn } from './omega.js';
 import { triage, type WorkItem } from '../policy/check.js';
@@ -18,6 +18,15 @@ function shortlist(queue: WorkItem[], limit: number) {
   return items;
 }
 
+function reviewPolicy(ctx: Context) {
+  return {
+    limits: ctx.lock.policy.limits,
+    dependency_bumps: ctx.lock.policy.classes.dependency_bumps,
+    lockfileLimits: 'If max_lockfile_diff_lines is configured, it caps lockfile added plus removed lines separately from the shared max_diff_lines budget. Otherwise the lockfile shares that budget.',
+    lockedRequirements: 'Absent or false allow_locked_requirement_changes forbids dependency range changes inside the locked direct package. True permits only existing range values there to change, with unchanged dependency names and installed artifacts satisfying both old and new ranges; v2 requires consistent legacy requires. Transitive artifact churn and unrelated metadata edits remain forbidden. Policy checks are mandatory.',
+  };
+}
+
 export async function turn(ctx: Context, role: Role): Promise<Turn> {
   const job = ctx.state.active;
   const r = job?.receipt;
@@ -32,13 +41,20 @@ export async function turn(ctx: Context, role: Role): Promise<Turn> {
     const choices = candidates.length
       ? (candidates.map(i => i.id) as readonly string[])
       : (['empty'] as const);
-    const evidence = candidates.map(item => ({
-      item,
-      eligible: triage(ctx.lock.policy, item).ok,
-    }));
+    const evidence = candidates.map(item => {
+      const preview = item.class === 'dependency_bumps'
+        ? ctx.scoutPreview?.(r?.base ?? ctx.state.base, item.id) : undefined;
+      const observed = preview !== undefined && ['viable', 'refused', 'duplicate', 'unknown', 'errors'].includes(preview);
+      return {
+        item,
+        eligible: triage(ctx.lock.policy, item).ok,
+        ...(observed ? { preview } : {}),
+      };
+    });
     return {
       instructions:
-        'Select the highest priority low-risk eligible issue, or if none eligible pick a refusal to document.',
+        'Select the highest priority low-risk eligible issue, or if none eligible pick a refusal to document.' +
+        (ctx.scoutPreview ? ' Prefer low-risk policy-viable read-only previews where available. Preview statuses are advisory, not proof or approval; unavailable previews do not imply safety. Selection remains your model choice. A real Tirion proposal and all policy, independent verification, build, test and Sonar checks are still required.' : ''),
       choices,
       evidence,
     };
@@ -62,6 +78,7 @@ export async function turn(ctx: Context, role: Role): Promise<Turn> {
   }
 
   if (role === 'merger') {
+    if (r.item.class === 'sonar_fixes') return skip;
     if (job?.merging) {
       return {
         instructions: '',
@@ -81,6 +98,7 @@ export async function turn(ctx: Context, role: Role): Promise<Turn> {
           gate: r.gate,
           diff: r.diff,
           impact: r.impact,
+          policy: reviewPolicy(ctx),
         },
       };
     }
@@ -90,17 +108,15 @@ export async function turn(ctx: Context, role: Role): Promise<Turn> {
   if (role === 'triage') {
     const eligible = triage(ctx.lock.policy, r.item).ok;
     const { item } = r;
-    const excerpt = eligible && level && item.class === 'sonar_fixes'
-      ? (await ctx.services.git.file(r.base, item.path)).split(/\r?\n/)
-          .slice(Math.max(0, item.line - 3), item.line + 2).map(line => line.slice(0, 220))
-      : undefined;
+    const source = eligible && level && item.class === 'sonar_fixes'
+      ? await ctx.services.git.file(r.base, item.path) : undefined;
     return {
       instructions: 'Assess whether a scoped maintenance proposal can safely be requested. Severity describes the existing finding. Proceed permits policy checks and a proposal only. The verifier separately checks the diff, clean builds, tests and Sonar. Defer when scope or behavior is uncertain.',
       choices: ['proceed', 'defer'] as const,
       evidence: {
         item: r.item,
         level,
-        eligible, excerpt, limits: ctx.lock.policy.limits,
+        eligible, source, ruleContext: sonarRuleContext(item), limits: ctx.lock.policy.limits,
       },
     };
   }
@@ -117,6 +133,7 @@ export async function turn(ctx: Context, role: Role): Promise<Turn> {
       evidence: {
         item: r.item,
         attempts: r.attempts,
+        previousVerifierFeedback: r.verifierFeedback,
       },
     };
   }
@@ -126,8 +143,8 @@ export async function turn(ctx: Context, role: Role): Promise<Turn> {
       .filter(f => f.path !== 'package-lock.json')
       .map(f => ({
         path: f.path,
-        context: r.item.class === 'sonar_fixes' ? (f.before ?? '').split(/\r?\n/)
-          .slice(Math.max(0, r.item.line - 9), r.item.line + 8).map(line => line.slice(0, 200)) : undefined,
+        context: r.item.class === 'sonar_fixes' ? f.before : undefined,
+        proposed: r.item.class === 'sonar_fixes' ? f.after : undefined,
         edits: diffLines(f.before ?? '', f.after ?? '', {
           maxEditLength: ctx.lock.policy.limits.max_diff_lines,
         })
@@ -138,13 +155,16 @@ export async function turn(ctx: Context, role: Role): Promise<Turn> {
             text: c.value.slice(0, 200),
           })),
       }));
+    const canRevise = r.item.class === 'sonar_fixes' && !!job?.proposal && r.attempts.length > 0
+      && r.attempts.length < ctx.lock.policy.limits.max_attempts_per_item
+      && !r.head && !r.pr && !r.merged && !job.publishing && !job.merging && ctx.promotions === undefined;
     return {
       instructions:
-        'Review the diff against the item and surrounding source. Impact is advisory evidence of the refreshed proposal, not runtime reachability or approval; missing or limited observations are not zero risk. Defer risky changes, including regressions in compatibility, behavior or scope. Verify sends a proposal through independent diff, fresh-clone test and Sonar checks. It cannot grant merge approval.',
-      choices: ['verify', 'defer'] as const,
+        'Review the diff against the item and surrounding source. Impact is advisory evidence of the refreshed proposal, not runtime reachability or approval; missing or limited observations are not zero risk. Defer risky changes, including regressions in compatibility, behavior or scope. Verify sends a proposal through independent diff, fresh-clone test and Sonar checks. It cannot grant merge approval. Only when offered, revise explicitly requests another unpublished Sonar proposal with a bounded critique; it does not run tests or bypass policy. Defer ends work without retry.',
+      choices: canRevise ? ['verify', 'revise', 'defer'] : ['verify', 'defer'],
       evidence: {
         item: r.item,
-        level, changes, impact: r.impact,
+        level, changes, impact: r.impact, policy: reviewPolicy(ctx), ruleContext: sonarRuleContext(r.item),
       },
     };
   }

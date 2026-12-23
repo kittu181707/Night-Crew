@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Pull } from '../src/adapters/github.js';
 import type { Options, Services } from '../src/crew/contracts.js';
-import { counts, policy, shaA, shaB, sonar, source } from './policy-fixtures.js';
+import { counts, dependency, dependencyChanges, policy, shaA, shaB, sonar, source } from './policy-fixtures.js';
 
 export function modelFor(select: (role: string, actions: string[], evidence: unknown) => string): Options['model'] {
   return {
@@ -17,6 +17,18 @@ export function modelFor(select: (role: string, actions: string[], evidence: unk
 }
 
 export const firstChoice = modelFor((_, choices) => choices[0]!);
+
+export function dependencyFixture(t: TestContext, level = 2) {
+  const setup = fixture(t, level);
+  const changes = dependencyChanges();
+  setup.services.sonar.scout = async () => [];
+  setup.services.docker.audit = async () => [dependency];
+  setup.services.git.file = async (_, path) => changes.find(change => change.path === path)!.before!;
+  setup.services.git.diff = async () => changes;
+  setup.services.docker.refresh = async () => changes[1]!.after!;
+  setup.services.tirion.edit = async () => { setup.calls.fixes++; return changes[0]!.after!; };
+  return setup;
+}
 
 export function fixture(t: TestContext, level = 1) {
   const directory = mkdtempSync(join(tmpdir(), 'crew-test-'));
@@ -49,7 +61,15 @@ export function fixture(t: TestContext, level = 1) {
       matches: async () => true,
       revert: async () => { calls.reverts++; remote.base = 'd'.repeat(40); return remote.base; },
     },
-    sonar: { scout: async () => [sonar], gate: async (_, head) => ({ head, status: 'OK', newIssues: 0 }) },
+    sonar: {
+      scout: async () => [sonar],
+      gate: async (_, head) => ({ head, status: 'OK', newIssues: 0 }),
+      finding: async (item, pr, head) => ({
+        status: 'fixed', resolution: 'FIXED', itemId: item.id, rule: item.rule,
+        component: config.target.sonar_project_key + ':' + item.path, pr, head,
+        revisionBefore: head, revisionAfter: head,
+      }),
+    },
     docker: { audit: async () => [], refresh: async () => '', test: async () => { calls.tests++; return counts; } },
     tirion: { edit: async () => { calls.fixes++; return source.after!; } },
   };

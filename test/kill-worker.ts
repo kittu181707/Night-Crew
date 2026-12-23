@@ -5,7 +5,7 @@ import type { Pull } from '../src/adapters/github.js';
 import type { Options, Receipt, Services } from '../src/crew/contracts.js';
 import { runCrew } from '../src/crew/run.js';
 import { modelFor } from './crew-fixture.js';
-import { counts, policy, shaA, shaB, sonar, source } from './policy-fixtures.js';
+import { counts, dependency, dependencyChanges, policy, shaA, shaB } from './policy-fixtures.js';
 
 export interface KillState {
   remote: { base: string; head?: string; pull?: Pull };
@@ -36,12 +36,13 @@ async function main() {
   const config = policy({ trust_level: 2 });
   const repo = { full_name: config.target.repo };
   const { remote, calls } = state;
+  const changes = dependencyChanges();
   const services: Services = {
     git: {
       base: async () => remote.base,
       head: async () => remote.head,
       find: async () => remote.pull,
-      file: async () => source.before!,
+      file: async (_, path) => changes.find(change => change.path === path)!.before!,
       prepare: async () => { calls.prepares++; save(); return shaB; },
       publish: async (_, sha) => {
         calls.refs++;
@@ -55,7 +56,7 @@ async function main() {
           await new Promise<void>(() => {});
         }
       },
-      diff: async () => [source],
+      diff: async () => changes,
       open: async (name) => {
         calls.pulls++;
         remote.pull = { number: 1, state: 'open', merged_at: null, merge_commit_sha: null,
@@ -73,9 +74,9 @@ async function main() {
       matches: async () => true,
       revert: async () => { calls.reverts++; remote.base = 'd'.repeat(40); save(); return remote.base; },
     },
-    sonar: { scout: async () => [sonar], gate: async (_, head) => ({ head, status: 'OK', newIssues: 0 }) },
-    docker: { audit: async () => [], refresh: async () => '', test: async () => { calls.tests++; save(); return counts; } },
-    tirion: { edit: async () => { calls.fixes++; save(); return source.after!; } },
+    sonar: { scout: async () => [], gate: async (_, head) => ({ head, status: 'OK', newIssues: 0 }) },
+    docker: { audit: async () => [dependency], refresh: async () => changes[1]!.after!, test: async () => { calls.tests++; save(); return counts; } },
+    tirion: { edit: async () => { calls.fixes++; save(); return changes[0]!.after!; } },
   };
   const options: Options = {
     directory, runId: 'plug', services, maxItems: 1,

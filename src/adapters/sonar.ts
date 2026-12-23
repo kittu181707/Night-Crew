@@ -14,6 +14,25 @@ const status = z.object({ projectStatus: z.object({ status: z.enum(['OK', 'ERROR
 const listing = z.object({ pullRequests: z.array(z.object({ key: z.string(), commit: z.object({ sha }).optional() })) });
 const analysis = z.object({ analyses: z.array(z.object({ key: z.string().min(1), revision: sha.optional() })) });
 
+export type FindingReason = 'UNAVAILABLE' | 'REVISION_MISMATCH' | 'INCOMPLETE_RESULTS'
+  | 'FINDING_NOT_RETURNED' | 'AMBIGUOUS_FINDING' | 'IDENTITY_MISMATCH' | 'NOT_FIXED';
+export interface FindingEvidence {
+  status: 'fixed' | 'unverified';
+  itemId: string;
+  rule: string;
+  component: string;
+  pr: number;
+  head: string;
+  revisionBefore?: string;
+  revisionAfter?: string;
+  resolution?: 'FIXED';
+  reason?: FindingReason;
+}
+
+export function sonarItemId(key: string) {
+  return 'sonar-' + createHash('sha256').update(key).digest('hex').slice(0, 16);
+}
+
 export class Sonar {
   private readonly request;
   constructor(private readonly project: string, token = '', transport = fetch) {
@@ -38,7 +57,7 @@ export class Sonar {
         seen.add(row.key);
         const path = row.component.slice(this.project.length + 1);
         if (!row.line || !path.endsWith('.js')) continue;
-        items.push({ class: 'sonar_fixes', id: 'sonar-' + createHash('sha256').update(row.key).digest('hex').slice(0, 16),
+        items.push({ class: 'sonar_fixes', id: sonarItemId(row.key),
           path, line: row.line, rule: row.rule, type: row.type, severity: row.severity });
       }
       if (seen.size === data.paging.total) return items;
@@ -49,7 +68,41 @@ export class Sonar {
 
   private async revision(pr: string) {
     const results = await this.request('/api/project_pull_requests/list?' + new URLSearchParams({ project: this.project }), listing);
-    return results.pullRequests.find((item) => item.key === pr)?.commit?.sha;
+    const matches = results.pullRequests.filter(item => item.key === pr);
+    return matches.length === 1 ? matches[0]?.commit?.sha : undefined;
+  }
+
+  /** Absence from a PR search is not evidence that the original finding was fixed. */
+  async finding(item: Extract<WorkItem, { class: 'sonar_fixes' }>, pr: number, head: string): Promise<FindingEvidence> {
+    const evidence: FindingEvidence = {
+      status: 'unverified', itemId: item.id, rule: item.rule,
+      component: this.project + ':' + item.path, pr, head,
+    };
+    const reject = (reason: FindingReason): FindingEvidence => ({ ...evidence, reason });
+    try {
+      sha.parse(head);
+      number.parse(pr);
+      const before = await this.revision(String(pr));
+      if (before !== undefined) evidence.revisionBefore = before;
+      if (before !== head) return reject('REVISION_MISMATCH');
+      const resolved = z.object({ key: z.string().min(1), rule: z.string(), component: z.string(),
+        status: z.string(), resolution: z.string().optional(), pullRequest: z.string().optional() });
+      // The response must affirm FIXED in this PR scope, not merely omit an open issue.
+      const data = await this.request(this.issues({ componentKeys: evidence.component, rules: item.rule,
+        resolved: 'true', pullRequest: String(pr), ps: '100' }), z.object({ paging, issues: z.array(resolved).max(100) }));
+      const after = await this.revision(String(pr));
+      if (after !== undefined) evidence.revisionAfter = after;
+      if (after !== head) return reject('REVISION_MISMATCH');
+      if (data.paging.total !== data.issues.length) return reject('INCOMPLETE_RESULTS');
+      const matches = data.issues.filter(row => sonarItemId(row.key) === item.id);
+      if (!matches.length) return reject('FINDING_NOT_RETURNED');
+      if (matches.length !== 1) return reject('AMBIGUOUS_FINDING');
+      const row = matches[0]!;
+      if (row.rule !== item.rule || row.component !== evidence.component
+        || (row.pullRequest !== undefined && row.pullRequest !== String(pr))) return reject('IDENTITY_MISMATCH');
+      if (!['RESOLVED', 'CLOSED'].includes(row.status) || row.resolution !== 'FIXED') return reject('NOT_FIXED');
+      return { ...evidence, status: 'fixed', resolution: 'FIXED' };
+    } catch { return reject('UNAVAILABLE'); }
   }
 
   private async pull(pr: string, head: string): Promise<GateEvidence | undefined> {

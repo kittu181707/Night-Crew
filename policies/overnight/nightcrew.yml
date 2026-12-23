@@ -33,6 +33,8 @@ classes:
   dependency_bumps:
     enabled: true
     allow: [patch, minor]
+    max_lockfile_diff_lines: 160
+    allow_locked_requirement_changes: true
     # Stable same-major current-to-wanted increases only, including dev deps.
     # Refuse majors. Only this class may edit lockfiles.
   flaky_tests:

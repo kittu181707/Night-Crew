@@ -3,11 +3,11 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runCrew } from '../src/crew/run.js';
-import { fixture } from './crew-fixture.js';
-import { shaA, shaB, sonar } from './policy-fixtures.js';
+import { dependencyFixture } from './crew-fixture.js';
+import { dependency, shaA, shaB } from './policy-fixtures.js';
 
 test('Level 2 saves evidence before merging the exact head, then checks the squash', async (t) => {
-  const { options, calls, services } = fixture(t, 2);
+  const { options, calls, services } = dependencyFixture(t);
   const merge = services.git.merge;
   const heads: string[] = [];
   services.sonar.gate = async (_, head) => {
@@ -15,7 +15,7 @@ test('Level 2 saves evidence before merging the exact head, then checks the squa
     return { head, status: 'OK', newIssues: 0 };
   };
   services.git.merge = async (name, pull) => {
-    const file = join(options.directory, options.runId, sonar.id + '-' + shaA + '.json');
+    const file = join(options.directory, options.runId, dependency.id + '-' + shaA + '.json');
     const approval = JSON.parse(readFileSync(file, 'utf8'));
     assert.equal(approval.gate.head, pull.head.sha);
     assert.equal(approval.tests.after.failed, 0);
@@ -30,7 +30,7 @@ test('Level 2 saves evidence before merging the exact head, then checks the squa
 });
 
 test('a lost merge response is reconciled then an exact red result causes one revert', async (t) => {
-  const { services, options, calls } = fixture(t, 2);
+  const { services, options, calls } = dependencyFixture(t);
   const merge = services.git.merge;
   services.git.merge = async (name, pr) => {
     await merge(name, pr);
@@ -49,7 +49,7 @@ test('a lost merge response is reconciled then an exact red result causes one re
 
 test('reverting survives lost responses and refuses to overwrite concurrent unrelated work', async (t) => {
   for (const unrelated of [true, false]) {
-    const { services, options, calls } = fixture(t, 2);
+    const { services, options, calls } = dependencyFixture(t);
     const revert = services.git.revert;
     services.git.revert = async (...args) => {
       await revert(...args);
@@ -67,7 +67,7 @@ test('reverting survives lost responses and refuses to overwrite concurrent unre
 
 test('fails closed on head drift, new PR issues, stale main, timeouts or an unexpected squash', async (t) => {
   for (const cause of ['head', 'new', 'timeout', 'stale', 'tree', 'unavailable']) {
-    const { services, options, calls, remote } = fixture(t, 2);
+    const { services, options, calls, remote } = dependencyFixture(t);
     let polls = 0;
     services.sonar.gate = async (target, head) => {
       polls++;

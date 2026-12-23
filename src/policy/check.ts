@@ -90,9 +90,12 @@ export function verifyChange(policy: Policy, item: WorkItem, changes: readonly F
     if (!eligible.ok) return eligible;
     const authority = authorizeAction(policy, context.action, context.usage);
     if (!authority.ok) return authority;
+    if (context.action === 'merge' && item.class === 'sonar_fixes'
+      && policy.classes.sonar_fixes.max_trust_level === 1) return refuse('REFUSED_BY_TRIAGE');
     if (!Array.isArray(changes) || changes.length === 0) return refuse('REFUSED_BY_TRIAGE');
     if (changes.length > policy.limits.max_files_per_change) return refuse('DIFF_TOO_LARGE');
     let lines = 0;
+    let sharedLines = 0;
     const paths = new Set<string>();
     for (const change of changes) {
       if (blocked(policy, change.path)) return refuse('BLOCKED_PATH');
@@ -106,13 +109,19 @@ export function verifyChange(policy: Policy, item: WorkItem, changes: readonly F
       const after = change.after ?? '';
       if (assertions(after) < assertions(before)
         || (change.path.endsWith('.js') && (embeddedTests(before) || embeddedTests(after)))) return refuse('TESTS_REMOVED');
-      const parts = diffLines(before, after, { maxEditLength: policy.limits.max_diff_lines });
+      const separateCap = item.class === 'dependency_bumps' && change.path === 'package-lock.json'
+        ? policy.classes.dependency_bumps.max_lockfile_diff_lines : undefined;
+      const cap = separateCap ?? policy.limits.max_diff_lines;
+      let fileLines = 0;
+      const parts = diffLines(before, after, { maxEditLength: cap });
       if (!parts) return refuse('DIFF_TOO_LARGE');
       for (const part of parts) {
         if (part.added && suppression(policy, part.value)) return refuse('SUPPRESSION_ADDED');
-        if (part.added || part.removed) lines += part.count;
+        if (part.added || part.removed) fileLines += part.count;
       }
-      if (lines > policy.limits.max_diff_lines) return refuse('DIFF_TOO_LARGE');
+      lines += fileLines;
+      if (separateCap === undefined) sharedLines += fileLines;
+      if (fileLines > cap || sharedLines > policy.limits.max_diff_lines) return refuse('DIFF_TOO_LARGE');
       if (change.before === null || change.after === null) return refuse('REFUSED_BY_TRIAGE');
     }
     if (lines === 0) return refuse('REFUSED_BY_TRIAGE');
@@ -124,7 +133,8 @@ export function verifyChange(policy: Policy, item: WorkItem, changes: readonly F
       if (changes.length !== 2) return refuse('REFUSED_BY_TRIAGE');
       const manifest = changes.find((entry) => entry.path === 'package.json');
       const lock = changes.find((entry) => entry.path === 'package-lock.json');
-      if (!manifest || !lock || !verifyDependencyFiles(item, manifest.before as string, manifest.after as string, lock.before as string, lock.after as string)) return refuse('REFUSED_BY_TRIAGE');
+      if (!manifest || !lock || !verifyDependencyFiles(item, manifest.before as string, manifest.after as string, lock.before as string, lock.after as string,
+        policy.classes.dependency_bumps.allow_locked_requirement_changes === true)) return refuse('REFUSED_BY_TRIAGE');
     } else { return refuse('REFUSED_BY_TRIAGE'); }
     return { ok: true, files: changes.length, lines };
   } catch { return refuse('REFUSED_BY_TRIAGE'); }

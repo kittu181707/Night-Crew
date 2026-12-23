@@ -4,6 +4,7 @@ import { decision, impactEvidence, key, lines, name, retryEvidence, workerEviden
 import { esc, page, section } from './page.js';
 import { summarize } from './summary.js';
 import { handover, handoverSection } from './handover.js';
+import { receiptTrouble, shiftNotes } from './shift-notes.js';
 
 export interface Measurements { before: Measurement; after: Measurement; notes?: string[] | undefined }
 
@@ -63,16 +64,22 @@ export function render(runId: string, receipts: Receipt[], events: RunEvent[], m
   const stats = { Seen: s.seen, Merged: s.merged, Waiting: s.waiting, Refused: s.refused, Failed: s.failed, Reverted: s.reverted };
   const totals = Object.entries(stats).map(([label,n]) => `<div><b>${n}</b>${label}</div>`).join('');
   const group = (...states: string[]) => receipts.filter((r) => r.ended && states.includes(r.verdict ?? ''));
-  const trouble = group('refused','failed','reverted','needs_human').map((r) => row(r,true)).join('');
+  const trouble = receipts.map(receiptTrouble).join('');
+  const retries = receipts.map(r => {
+    const evidence = retryEvidence(r);
+    return evidence ? `<details><summary>${esc(name(r))} · Retry evidence</summary><a href="${esc(key(r))}.html">Receipt →</a>${evidence}</details>` : '';
+  }).join('');
+  const exceptions = events.map((e, i) => ({ e, line: i + 1 }))
+    .filter(({ e }) => ['failed', 'refused', 'reverted', 'needs_human'].includes(e.event))
+    .map(({ e, line }) => `<li><a href="#L${line}">${esc(e.agent)} / ${esc(e.stage)} · ${esc(e.event)}</a>` +
+      `${e.reason ? ' · ' + esc(e.reason) : ''}${e.attempt ? ' · attempt ' + e.attempt : ''}</li>`).join('');
+  const logged = exceptions ? `<p>Observed log exceptions · inspect before retrying:</p><ul>${exceptions}</ul>` : '';
   const resumes = s.resumes.map(({ previous, next, timestamp, line }) => {
-    const receipt = receipts.find((r) => r.item.id === previous?.itemId);
     return `<article><b>Resumed · line ${line}</b> · ${esc(timestamp)}
       <p>Last event · ${esc(previous?.stage)} ${esc(previous?.event)} at ${esc(previous?.timestamp)}</p>
-      <p>Resume point · ${esc(next?.stage)} · ${esc(next?.itemId)}</p>${receipt ? row(receipt) : ''}</article>`;
+      <p>Resume point · ${esc(next?.stage)} · ${esc(next?.itemId)}</p><p>Action: check the saved stage and receipt before continuing.</p></article>`;
   }).join('');
-  const retries = receipts.filter(r => r.flaky_retry?.length).map(r => row(r, true) + retryEvidence(r)).join('');
-  const pending = receipts.filter((r) => !r.ended).map((r) => row(r,true)).join('');
-  const interrupted = s.end ? '' : '<article>Run incomplete. No completion event was logged. The exact stop time is unknown.</article>';
+  const interrupted = s.end ? '' : '<article>Run incomplete. No completion event was logged. The exact stop time is unknown. Action: inspect the last log event before resuming.</article>';
   const read = group('read_only').map((r) => row(r)).join('');
   const extra = read ? `<details><summary>${s.readOnly} read-only findings</summary>${read}</details>` : '';
   const meta = (s.start ?? 'Start unavailable') + ' — ' + (s.end ?? 'Incomplete') + ' · ' + duration(s.durationMs);
@@ -81,7 +88,10 @@ export function render(runId: string, receipts: Receipt[], events: RunEvent[], m
     (review ? `<article>${review}</article>` : '') +
     `<div class="stats">${totals}</div>${s.unfinished ? '<p>Unfinished items · ' + s.unfinished + '</p>' : ''}` +
     (samples.length ? handoverSection(handover(receipts, events, samples)) : '') +
-    section('01','What went wrong',interrupted + trouble + retries + pending + resumes) +
+    '<p class="warn">Public revert-on-red remains unproven. Recorded merges, gates or sandbox tests do not establish public automatic-revert evidence.</p>' +
+    section('01','What went wrong',interrupted + trouble + resumes + logged || '<p>No exceptions recorded in the supplied receipts or log.</p>') +
+    section('01a','Shift notes','<p>Selections are not proof of execution. Missing records mean unknown, not zero activity.</p>' + shiftNotes(receipts, events)) +
+    (retries ? section('01b','Retry evidence',retries) : '') +
     section('02','Merged changes',group('merged').map((r) => row(r)).join('')) +
     section('03','Waiting for you',group('pr_open','needs_human').map((r) => row(r)).join('')) +
     section('04','Before and after',inventory(measurements) + observations(samples) + extra) +

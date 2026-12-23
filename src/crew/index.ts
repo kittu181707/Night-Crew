@@ -8,6 +8,7 @@ import { Sandbox } from '../adapters/sandbox.js';
 import { Sonar } from '../adapters/sonar.js';
 import { loadPolicy } from '../policy/loader.js';
 import { runCrew } from './run.js';
+import { providerUsageWriter } from './provider-usage.js';
 
 export interface RunOptions {
   runId: string;
@@ -41,9 +42,12 @@ export async function runMaintenance(options: RunOptions) {
   const git = new GitHub(lock, options.owner, options.githubToken, options.useGitHubCLI ? forkTransport(lock) : fetch);
   const sonar = new Sonar(target.sonar_project_key ?? '', options.sonarToken);
   const docker = new Sandbox(undefined, options.project);
+  const usage = providerUsageWriter(options.directory, options.runId);
+  const worker = options.worker ?? new Tirion(options.tirionPath, undefined, options.groqKey, options.tirionModel);
+  worker.observeUsage(usage);
   return runCrew({
     lock, directory: options.directory, runId: options.runId,
-    model: createModel(options.models),
+    model: createModel(options.models, fetch, usage),
     ...(options.endAt !== undefined && { overnight: {
       until: Date.parse(options.endAt), intervalMs: 5 * 60000, now: Date.now, sleep: (ms: number) => sleep(ms),
     } }),
@@ -60,7 +64,7 @@ export async function runMaintenance(options: RunOptions) {
           ? await sonar.branchSnapshot(target.base_branch, sha).catch(() => null) : null;
         return { ...(options.endAt && { gate: gate ?? null }), sha, at: new Date().toISOString(), sonar: open, outdated: result?.total ?? null };
       },
-      tirion: options.worker ?? new Tirion(options.tirionPath, undefined, options.groqKey, options.tirionModel),
+      tirion: worker,
     },
   });
 }

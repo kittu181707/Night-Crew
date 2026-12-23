@@ -7,6 +7,7 @@ import { openRunLog, type RunLog, type RunEventInput } from '../state/run-log.js
 import { merge } from './merge.js';
 import { orchestrate, type Role } from './omega.js';
 import { turn } from './decisions.js';
+import { isHold, type DecisionReason } from './reasons.js';
 import { discover, scout, screen, fix, verify, promotionPin, stop } from './steps.js';
 import type { Context, Options, Job, Receipt, State } from './contracts.js';
 
@@ -29,6 +30,7 @@ function record(options: Options, receipt: Receipt) {
 
 function report(ctx: Context, job: Job) {
   const r = job.receipt;
+  if (job.retry && (r.head || r.pr || r.merged || job.publishing || job.merging || ctx.promotions !== undefined)) job.retry = false;
   if (job.retry && r.attempts.length < ctx.lock.policy.limits.max_attempts_per_item) return;
   if (job.retry) {
     job.retry = false;
@@ -59,7 +61,7 @@ function describeStage(event: RunEventInput, job: Job) {
 
 function handlers(ctx: Context, log: RunLog) {
   const { state, lock } = ctx;
-  const bind = (agent: Role, work: (job: Job, action: string) => void | Promise<void>) => async (action: string, constrained: boolean) => {
+  const bind = (agent: Role, work: (job: Job, action: string, reason?: DecisionReason) => void | Promise<void>) => async (action: string, constrained: boolean, reason?: DecisionReason) => {
     lock.assertUnchanged();
     if (!isDeepStrictEqual(state.promotions, ctx.promotions)) throw new Error('Promotion pins changed');
     const event: RunEventInput = { agent, itemId: state.active?.receipt.item.id ?? null, stage: stages[agent], event: 'started' };
@@ -81,12 +83,15 @@ function handlers(ctx: Context, log: RunLog) {
         if (agent === 'fixer' && !job.receipt.verdict) job.receipt.author = { id: agent, role: agent };
         if (agent === 'verifier' && !job.receipt.verdict) job.receipt.verifier = { id: agent, role: agent };
         const selected = state.selected ??= {};
+        if (selected[agent]) reason = job.receipt.decisions?.filter(d => d.role === agent && d.action === action).at(-1)?.reason ?? reason;
         if (!selected[agent]) {
           selected[agent] = action;
-          (job.receipt.decisions ??= []).push({ role: agent, action, source: constrained ? 'constraint' : 'model', at: new Date().toISOString() });
+          (job.receipt.decisions ??= []).push({ role: agent, action, source: constrained ? 'constraint' : 'model',
+            at: new Date().toISOString(), ...(reason && { reason }) });
+          if (isHold(action)) job.receipt.hold = { role: agent, source: constrained ? 'constraint' : 'model', ...(reason && { reason }) };
           ctx.save();
         }
-        await work(job, action);
+        await work(job, action, reason);
         describeStage(event, job);
       } else event.event = 'completed';
       lock.assertUnchanged();
@@ -100,7 +105,7 @@ function handlers(ctx: Context, log: RunLog) {
     scout: bind('scout', () => {}),
     triage: bind('triage', (job, action) => screen(ctx, job, action)),
     fixer: bind('fixer', (job, action) => fix(ctx, job, action)),
-    verifier: bind('verifier', (job, action) => verify(ctx, job, action)),
+    verifier: bind('verifier', (job, action, reason) => verify(ctx, job, action, reason)),
     merger: bind('merger', async (job, action) => {
       if (ctx.promotions === undefined) return merge(ctx, job, action);
       const r = job.receipt;

@@ -42,6 +42,7 @@ const schema = z.strictObject({
   classes: z.strictObject({
     sonar_fixes: z.strictObject({
       enabled: z.boolean().default(false),
+      max_trust_level: z.literal(1).optional(),
       allowed_rules: strings(z.string().regex(/^javascript:S[1-9]\d*$/)).default([]),
       severities: z.array(z.enum(['INFO', 'MINOR', 'MAJOR', 'CRITICAL', 'BLOCKER'])).max(5).refine(unique).default([]),
       types: z.array(z.enum(['CODE_SMELL', 'BUG', 'VULNERABILITY'])).max(3).refine(unique).default([]),
@@ -51,6 +52,9 @@ const schema = z.strictObject({
     dependency_bumps: z.strictObject({
       enabled: z.boolean().default(false),
       allow: z.array(z.enum(['patch', 'minor'])).max(2).refine(unique).default([]),
+      max_lockfile_diff_lines: z.number().int().positive().max(160).optional(),
+      // Absence is false without changing the serialized shape of old policies.
+      allow_locked_requirement_changes: z.boolean().optional(),
     }).default({ enabled: false, allow: [] }),
     flaky_tests: enabledFalse.default({ enabled: false }),
     docs_drift: enabledFalse.default({ enabled: false }),

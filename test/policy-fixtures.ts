@@ -13,7 +13,7 @@ export function policy(overrides: Record<string, unknown> = {}): Policy {
   return parsePolicy(stringify({ ...policyData(), trust_level: 2, ...overrides }));
 }
 export const sonar: WorkItem & { class: 'sonar_fixes' } = {
-  id: 'sonar-issue-1', class: 'sonar_fixes', rule: 'javascript:S8786', severity: 'MINOR', type: 'CODE_SMELL', path: 'src/lib.js', line: 1,
+  id: 'sonar-0123456789abcdef', class: 'sonar_fixes', rule: 'javascript:S8786', severity: 'MINOR', type: 'CODE_SMELL', path: 'src/lib.js', line: 1,
 };
 export const dependency: WorkItem & { class: 'dependency_bumps' } = {
   id: 'dep-library-1.2.3-to-1.2.4', class: 'dependency_bumps', name: 'library', current: '1.2.3', wanted: '1.2.4',

@@ -1,4 +1,5 @@
 import { ChatCompletionsCompatibleProvider, withModelFallbacks, type ModelProvider } from '@future-agi/omega-core';
+import type { UsageObserver } from './provider-usage.js';
 
 export interface ModelRoute {
   provider: 'gemini' | 'groq';
@@ -8,7 +9,8 @@ export interface ModelRoute {
 
 export function createModel(
   routes: readonly ModelRoute[],
-  transport: typeof fetch = fetch
+  transport: typeof fetch = fetch,
+  observe?: UsageObserver
 ): ModelProvider {
   if (!routes.length) {
     throw new Error('At least one ModelRoute must be provided.');
@@ -35,7 +37,14 @@ export function createModel(
     const reasoningEffort = model.includes('gpt-oss-') ? 'low' : undefined;
     const fetchWrapper: typeof fetch = async (url, init) => {
       if (String(url) !== baseUrl + '/chat/completions') throw new Error('Disallowed model URL');
-      return transport(url, { ...init, redirect: 'error' });
+      let response: Response;
+      try { response = await transport(url, { ...init, redirect: 'error' }); }
+      catch {
+        observe?.({ provider, status: 'network' });
+        throw new Error('Model network request failed');
+      }
+      observe?.({ provider, status: response.status, headers: response.headers });
+      return response;
     };
 
     return new ChatCompletionsCompatibleProvider({

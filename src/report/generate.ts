@@ -6,6 +6,7 @@ import { parseRunLog, REASONS } from '../state/run-log.js';
 import { key, receiptPage } from '../receipts/view.js';
 import { stylesheet } from './page.js';
 import { render } from './render.js';
+import { summarize } from './summary.js';
 
 const sha = z.string().regex(/^[a-f0-9]{40}$/);
 const count = z.number().int().nonnegative();
@@ -29,7 +30,7 @@ function save(path: string, html: string) {
 }
 
 /** Read local evidence only. The same trusted runs directory is used by the crew. */
-export function generate(directory: string, run: string) {
+export function generateReport(directory: string, run: string) {
   if (!/^[a-z][a-z0-9-]{0,47}$/i.test(run)) throw new Error('Invalid run ID');
   const events = parseRunLog(readFileSync(join(directory, run + '.jsonl'), 'utf8'));
   if (!events.length || events.some((event) => event.runId !== run)) throw new Error('Mismatched log');
@@ -59,5 +60,11 @@ export function generate(directory: string, run: string) {
   for (const r of receipts) save(join(dir, key(r) + '.html'), receiptPage(r, events));
   const index = join(dir, 'index.html');
   save(index, render(run, receipts, events, counts, samples));
-  return index;
+  const { seen, merged, waiting, refused, failed, reverted, unfinished } = summarize(receipts, events);
+  return { path: index, counts: { seen, merged, waiting, refused, failed, reverted, unfinished } };
+}
+
+/** Compatibility API for existing automatic report callers; never sends notifications. */
+export function generate(directory: string, run: string) {
+  return generateReport(directory, run).path;
 }

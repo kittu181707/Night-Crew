@@ -12,8 +12,10 @@ import { forkTransport } from '../dist/src/adapters/gh.js';
 import { Sonar } from '../dist/src/adapters/sonar.js';
 import { Sandbox } from '../dist/src/adapters/sandbox.js';
 import { workerConfig } from './worker.js';
+import { budgetRunner, dependencyPreviews } from './nightly-preflight.js';
 import { runCrew } from '../dist/src/crew/run.js';
 import { createModel } from '../dist/src/crew/models.js';
+import { receiveDrill, instrumentDrill, journalRow } from './drill-support.js';
 
 const [runId, itemId, sourceRun, requested, extra] = process.argv.slice(2);
 const promotion = itemId === 'promote-dependencies';
@@ -44,6 +46,7 @@ if (promotion) {
   const denied = async () => { throw new Error('Promotion cannot publish a new branch or PR'); };
   git.prepare = git.publish = git.open = denied;
 }
+const drill = await receiveDrill(runId, itemId, lock, directory);
 const sonar = new Sonar(target.sonar_project_key, env.SONAR_TOKEN);
 const docker = new Sandbox();
 const worker = workerConfig(env);
@@ -53,8 +56,10 @@ const exact = items => {
   if (matches.length !== 1) throw new Error('Expected one eligible live finding');
   return matches;
 };
-if (existsSync(path) || existsSync(path + '.jsonl')) throw new Error('Use a new trial ID');
-mkdirSync(path, { recursive:true });
+if (!drill) {
+  if (existsSync(path) || existsSync(path + '.jsonl')) throw new Error('Use a new trial ID');
+  mkdirSync(path, { recursive:true });
+}
 const record = data => appendFileSync(join(path,'trace.jsonl'),JSON.stringify({at:new Date().toISOString(),...data}) + '\n',{flush:true});
 record({runId, itemId, level, workerRoute:worker.route, policyHash:lock.hash, ...(recovery ? {recoverDependencies:true} : {maxItems:1}), kind:'supervised trial, not qualifying unattended evidence'});
 const routes = autoDependency ? ['gemini','groq'].flatMap(provider => {
@@ -64,6 +69,7 @@ const routes = autoDependency ? ['gemini','groq'].flatMap(provider => {
   return model && apiKey ? [{provider, model, apiKey}] : [];
 }) : [{ provider:'groq', model:env.GROQ_MODEL, apiKey:env.GROQ_API_KEY }];
 let baseline;
+let drillPreviews;
 let phase = 'model_setup';
 const model = (() => {
   try {
@@ -94,6 +100,7 @@ const scout = sonar.scout.bind(sonar);
 sonar.scout = async () => exact(await scout());
 const audit = docker.audit.bind(docker);
 docker.audit = async (...args) => {
+  if (drill) drillPreviews = undefined;
   const items = await audit(...args);
   if (!autoDependency) return exact(items);
   lock.assertUnchanged();
@@ -123,7 +130,8 @@ docker.audit = async (...args) => {
       }
       continue;
     }
-    if (head || pr) excluded.push({id:item.id, reason:'DUPLICATE_WORK', branch, head, pr:pr?.number});
+    const openItem = await git.hasOpenItem(item.id);
+    if (head || pr || openItem) excluded.push({id:item.id, reason:'DUPLICATE_WORK', branch, head, pr:pr?.number, openItem});
     else available.push(item);
   }
   if (promotion) {
@@ -132,6 +140,16 @@ docker.audit = async (...args) => {
     record({event:'promotion_candidates',promotions});
   }
   record({event:'dependency_choices', base, available:available.map(item => item.id), excluded});
+  if (drill) {
+    if (base !== drill.pins.base) throw new Error('Drill pinned base changed');
+    const { counts, candidates } = await dependencyPreviews({
+      lock, git, head:base, manifest:args[0], packageLock:args[1], items:available,
+      deadline:Date.now() + 6 * 60 * 1000,
+      refresh:(after, before, until) => new Sandbox(budgetRunner(run, until)).refresh(after, before),
+    });
+    drillPreviews = {base, statuses:new Map(candidates.map(({id, status}) => [id, status]))};
+    record({event:'dependency_previews', counts, candidates, base});
+  }
   if (await git.base() !== base) throw new Error('Target changed during discovery');
   lock.assertUnchanged();
   if (!recovery && available.length < 2) throw new Error('Expected at least two eligible unclaimed live dependency findings');
@@ -197,11 +215,16 @@ git.matches = async (sha,parent,treeSource) => {
   record({event:'tree_and_parent',sha,parent,treeSource,match});
   return match;
 };
+if (drill) {
+  drill.readState = () => journalRow(directory, runId);
+  instrumentDrill(drill, git, lock, record, join(path, 'trace.jsonl'));
+}
 try {
   if (autoDependency) {
     phase = 'baseline_gate';
     lock.assertUnchanged();
     baseline = await git.base();
+    if (drill && baseline !== drill.pins.base) throw new Error('Drill pinned base changed');
     const result = await sonar.gate(target.base_branch,baseline,60000);
     const verified = verifyGate(baseline,result);
     record({event:'baseline_gate', base:baseline, result, verified});
@@ -225,6 +248,8 @@ try {
     ...(recovery ? {recoverDependencies:true} : {maxItems:1}),
     ...(autoDependency ? {scoutWindow:Number.MAX_SAFE_INTEGER} : {}),
     ...(promotion ? {promotions} : {}),
+    ...(drill ? {scoutPreview:(base, id) => base === drill.pins.base && base === drillPreviews?.base
+      ? drillPreviews.statuses.get(id) : undefined} : {}),
     services:{git,sonar,docker,tirion}});
   process.stdout.write(JSON.stringify(results,null,2) + '\n');
   const refusals = results.slice(0,-1);
@@ -240,4 +265,9 @@ try {
   record({event:'trial_failed', phase});
   process.stderr.write('Supervised trial failed; inspect the trace and crew journal.\n');
   process.exitCode = 1;
+} finally {
+  if (drill && process.connected) {
+    process.removeAllListeners('disconnect');
+    process.disconnect();
+  }
 }

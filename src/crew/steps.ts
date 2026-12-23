@@ -2,11 +2,12 @@ import { lockConflict } from '../policy/dependencies.js';
 import { assessDependencyImpact } from './impact.js';
 import { isDeepStrictEqual } from 'node:util';
 import { branchFor, type Pull } from '../adapters/github.js';
-import { WorkerFailure, strategies, type Attempt } from '../adapters/tirion.js';
+import { WorkerFailure, strategies, verifierCritiques, type Attempt } from '../adapters/tirion.js';
 import { authorizeAction, triage, verifyBase, verifyChange, verifyGate, verifyIdentity, verifyTestCounts,
   type Reason, type WorkItem } from '../policy/check.js';
 import type { Context, FlakyRetry, Job, Receipt, TestRun } from './contracts.js';
 import { TestsFailed } from '../adapters/results.js';
+import type { DecisionReason } from './reasons.js';
 
 export function stop(receipt: Receipt, reason: Reason, verdict: Receipt['verdict'] = 'failed') {
   receipt.reason = reason;
@@ -82,7 +83,7 @@ export async function fix(ctx: Context, job: Job, action: string) {
     const before = await git.file(r.base, path);
     const after = await tirion.edit(policy, r.item, before, n, strategy, call => {
       (attempt.worker ??= []).push(call);
-    });
+    }, r.verifierFeedback);
     const changes = [{ path, before, after }];
     if (r.item.class === 'dependency_bumps') {
       const lock = await git.file(r.base, 'package-lock.json');
@@ -255,9 +256,32 @@ async function open(ctx: Context, job: Job) {
   }
 }
 
-export async function verify(ctx: Context, job: Job, action: string) {
+async function revise(ctx: Context, job: Job, reason?: DecisionReason) {
+  const { receipt: r, proposal } = job;
+  const attempt = r.attempts.at(-1);
+  if (r.item.class !== 'sonar_fixes' || !proposal || !attempt || r.head || r.pr || r.merged
+    || job.publishing || job.merging || ctx.promotions !== undefined
+    || !reason || reason === 'REASON_UNAVAILABLE' || !verifierCritiques.includes(reason)) {
+    return stop(r, 'AGENT_DEFERRED', 'needs_human');
+  }
+  if (r.attempts.length >= ctx.lock.policy.limits.max_attempts_per_item) return stop(r, 'ATTEMPTS_EXHAUSTED', 'needs_human');
+  if (!r.author || !r.verifier || !verifyIdentity(r.author, r.verifier).ok) throw new Error('Missing independent proposal');
+  const check = verifyChange(ctx.lock.policy, r.item, proposal, { action: 'pr', usage: ctx.state.usage });
+  if (!check.ok) return stop(r, check.reason, 'refused');
+  const name = branchFor(r.item.id, r.base);
+  if (await ctx.services.git.head(name) || await ctx.services.git.find(name)) return stop(r, 'DUPLICATE_WORK');
+  if (await ctx.services.git.base() !== r.base) return stop(r, 'BASE_MOVED');
+  r.verifierFeedback = { attempt: attempt.n, reason };
+  stop(r, 'AGENT_DEFERRED');
+  job.retry = true;
+  delete job.proposal;
+  ctx.save();
+}
+
+export async function verify(ctx: Context, job: Job, action: string, reason?: DecisionReason) {
   const { receipt: r } = job;
   if (r.verdict) return;
+  if (action === 'revise') return revise(ctx, job, reason);
   if (action !== 'verify') return stop(r, 'AGENT_DEFERRED', 'needs_human');
   if (ctx.promotions !== undefined || !r.pr) await publish(ctx, job);
   if (r.verdict) return;
@@ -269,6 +293,21 @@ export async function verify(ctx: Context, job: Job, action: string) {
     r.gate = await ctx.services.sonar.gate(r.pr, r.head, ctx.gateTimeoutMs ?? 300000);
     if (!verifyGate(r.head, r.gate).ok) return stop(r, 'GATE_FAILED');
   } catch { return stop(r, 'GATE_FAILED'); }
+  if (r.item.class === 'sonar_fixes') {
+    const finding = ctx.services.sonar.finding;
+    const observed = finding ? await finding.call(ctx.services.sonar, r.item, r.pr, r.head).catch(() => undefined) : undefined;
+    r.finding = observed ?? { status: 'unverified', reason: 'UNAVAILABLE', itemId: r.item.id,
+      rule: r.item.rule, component: ctx.lock.policy.target.sonar_project_key + ':' + r.item.path, pr: r.pr, head: r.head };
+    const f = r.finding;
+    if (f.status !== 'fixed' || f.resolution !== 'FIXED' || !/^sonar-[a-f0-9]{16}$/.test(r.item.id)
+      || f.itemId !== r.item.id || f.rule !== r.item.rule
+      || f.component !== ctx.lock.policy.target.sonar_project_key + ':' + r.item.path || f.pr !== r.pr || f.reason !== undefined
+      || f.head !== r.head || f.revisionBefore !== r.head || f.revisionAfter !== r.head) {
+      r.finding = { ...f, status: 'unverified', reason: f.reason ?? 'IDENTITY_MISMATCH' };
+      delete r.finding.resolution;
+      return stop(r, 'GATE_FAILED', 'needs_human');
+    }
+  }
   if (await ctx.services.git.base() !== r.base) return stop(r, 'BASE_MOVED');
   if (ctx.promotions !== undefined && !await promotionPin(ctx, r)) return stop(r, 'DUPLICATE_WORK');
   if (!samePull(await ctx.services.git.find(branchFor(r.item.id, r.base)), r)) return stop(r, 'DUPLICATE_WORK');

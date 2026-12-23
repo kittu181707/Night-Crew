@@ -1,0 +1,8 @@
+{"at":"2026-12-23T04:04:36.419Z","runId":"trial-review-binding","itemId":"sonar-77829b836cbe2aed","level":1,"workerRoute":{"mode":"local","expectedProfile":"chatgpt"},"policyHash":"9f025b9f1fc04ce05423ad6fe6f06625a9c566fe37b4cee46c7c5275eabf13c3","maxItems":1,"kind":"supervised trial, not qualifying unattended evidence"}
+{"at":"2026-12-23T04:04:42.425Z","event":"model","provider":"groq","model":"openai/gpt-oss-120b","status":200,"ms":929}
+{"at":"2026-12-23T04:04:48.004Z","event":"model","provider":"groq","model":"openai/gpt-oss-120b","status":200,"ms":553}
+{"at":"2026-12-23T04:04:49.328Z","event":"tirion_started","itemId":"sonar-77829b836cbe2aed","item":{"class":"sonar_fixes","id":"sonar-77829b836cbe2aed","path":"src/languages/lib/java.js","line":6,"rule":"javascript:S6861","type":"CODE_SMELL","severity":"CRITICAL"},"attempt":1}
+{"at":"2026-12-23T04:05:02.975Z","event":"tirion_completed","itemId":"sonar-77829b836cbe2aed","attempt":1,"ms":13647}
+{"at":"2026-12-23T04:05:03.833Z","event":"model","provider":"groq","model":"openai/gpt-oss-120b","status":200,"ms":828}
+{"at":"2026-12-23T04:05:04.504Z","event":"model","provider":"groq","model":"openai/gpt-oss-120b","status":200,"ms":554}
+{"at":"2026-12-23T04:05:04.638Z","event":"trial_completed","success":false,"items":[{"itemId":"sonar-77829b836cbe2aed","verdict":"refused","reason":"DIFF_TOO_LARGE"}]}

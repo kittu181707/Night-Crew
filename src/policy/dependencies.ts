@@ -1,4 +1,5 @@
 import { satisfies } from 'semver';
+import { legacyLockedRequirements, lockedRequirements } from './locked-requirements.js';
 import { isDeepStrictEqual as equal } from 'node:util';
 import { parseDocument } from 'yaml';
 
@@ -63,7 +64,7 @@ function changedDependency(before: JsonObject, after: JsonObject, item: Bump): s
   if (found === undefined || !equal(without(before, sections), without(after, sections))) throw new Error('Invalid dependency data');
   return found;
 }
-function registryEntry(before: unknown, after: unknown, item: Bump): boolean {
+function registryEntry(before: unknown, after: unknown, item: Bump, requirementField?: 'dependencies' | 'requires'): boolean {
   const a = object(before);
   const b = object(after);
   const basename = item.name.split('/').at(-1) as string;
@@ -73,11 +74,15 @@ function registryEntry(before: unknown, after: unknown, item: Bump): boolean {
     && a.resolved === resolved(item.current) && b.resolved === resolved(item.wanted)
     && integrity(a.integrity) && integrity(b.integrity) && a.integrity !== b.integrity
     && !Object.hasOwn(a, 'link') && !Object.hasOwn(b, 'link')
-    && equal(without(a, ['version', 'resolved', 'integrity']), without(b, ['version', 'resolved', 'integrity']));
+    && equal(without(a, artifactFields(requirementField)), without(b, artifactFields(requirementField)));
+}
+function artifactFields(requirementField?: 'dependencies' | 'requires'): string[] {
+  return ['version', 'resolved', 'integrity', ...(requirementField ? [requirementField] : [])];
 }
 
 /** Deliberately refuses transitive churn: only the direct package's artifact may move. */
-export function verifyDependencyFiles(item: Bump, manifestBefore: string, manifestAfter: string, lockBefore: string, lockAfter: string): boolean {
+export function verifyDependencyFiles(item: Bump, manifestBefore: string, manifestAfter: string, lockBefore: string, lockAfter: string,
+  allowLockedRequirementChanges = false): boolean {
   try {
     if (bumpKind(item) === null) return false;
     const before = json(manifestBefore);
@@ -96,15 +101,18 @@ export function verifyDependencyFiles(item: Bump, manifestBefore: string, manife
       || oldRoot.version !== before.version || newRoot.version !== after.version
       || sections.some((key) => !equal(oldRoot[key], before[key]) || !equal(newRoot[key], after[key]))) return false;
     const target = `node_modules/${item.name}`;
-    if (!registryEntry(oldPackages[target], newPackages[target], item)
+    const requirements = allowLockedRequirementChanges;
+    if (!registryEntry(oldPackages[target], newPackages[target], item, requirements ? 'dependencies' : undefined)
       || !equal(without(oldPackages, ['', target]), without(newPackages, ['', target]))) return false;
+    if (requirements && !lockedRequirements(oldPackages, newPackages, target)) return false;
     if (a.lockfileVersion === 2) {
       const oldDeps = object(a.dependencies);
       const newDeps = object(b.dependencies);
       if (object(oldDeps[item.name]).integrity !== object(oldPackages[target]).integrity
         || object(newDeps[item.name]).integrity !== object(newPackages[target]).integrity
-        || !registryEntry(oldDeps[item.name], newDeps[item.name], item)
+        || !registryEntry(oldDeps[item.name], newDeps[item.name], item, requirements ? 'requires' : undefined)
         || !equal(without(oldDeps, [item.name]), without(newDeps, [item.name]))) return false;
+      if (requirements && !legacyLockedRequirements(oldPackages, newPackages, oldDeps, newDeps, item.name)) return false;
     }
     const mutable = a.lockfileVersion === 2 ? ['packages', 'dependencies'] : ['packages'];
     return equal(without(a, mutable), without(b, mutable));

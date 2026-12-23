@@ -1,0 +1,11 @@
+{
+  "runId": "trial-publish-drill",
+  "policyHash": "150081b333589e9fc1f018db0219e3598be55f0d4966b1ea7b07057a8a38249e",
+  "target": {
+    "repo": "kittu181707/night-crew-highlightjs",
+    "base_branch": "main",
+    "sonar_project_key": "kittu181707_night-crew-highlightjs"
+  },
+  "base": "607918db9df9e0af30881e381413509ea200e6c9",
+  "mode": "recover-dependencies"
+}

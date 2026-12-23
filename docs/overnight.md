@@ -1,10 +1,10 @@
 # Overnight readiness
 
-**No unattended run is recorded here.** The [preflight](../runs/preflight.json) is a read-only inspection. It records a current fork commit, its green SonarQube Cloud analysis, a fresh Docker build and test totals, eligible findings, configured model names and the installed Tirion version. It grants no merge approval. The earlier [baseline](../runs/baseline.json) preserves the original sample and the timing failure observed then.
+**No unattended run is recorded here.** The [preflight](../runs/preflight.json) is a read-only inspection. It records an earlier fork commit, its green SonarQube Cloud analysis, a fresh Docker build and test totals, eligible findings, configured model names and the installed Tirion version. It grants no merge approval. The earlier [baseline](../runs/baseline.json) preserves the original sample and the timing failure observed then.
 
 ## Scope and freeze
 
-The ordinary [owner policy](../nightcrew.yml) stays at Level 0. Only the explicit launcher uses the frozen [Level 2 policy](../policies/overnight/nightcrew.yml). The policy permits at most 20 PRs and 12 merges on the named fork. Only eligible dependency patches and minor updates are enabled. [Source trials](supervised.md) did not clear review. The 80-line and four-file limits, independent verification, and gate checks remain in force.
+The ordinary [owner policy](../nightcrew.yml) stays at Level 0. Only the explicit launcher uses the frozen [Level 2 policy](../policies/overnight/nightcrew.yml). The policy permits at most 20 PRs and 12 merges on the named fork. Only eligible dependency patches and minor updates are enabled. [Source trials](supervised.md) did not clear review. Following the [live recovery drill](supervised.md#december-23-live-recovery-drill), the owner policy allows 80 manifest lines and 160 lockfile lines separately. An existing direct package requirement can change only if the same locked installation satisfies both ranges. Changes to other packages, new requirements, unrelated metadata and major upgrades remain blocked.
 
 The window is **12:00–18:30 Asia/Kolkata** on December 23, 2026. The launcher accepts dispatch from noon through **12:30:00 IST** inclusive. A 17:00 start would leave only 90 minutes in this window and is rejected. Plan to finish the separate host and release checks by 11:40 IST. Start the wrapper around 11:45 IST with the noon timestamp below. It runs a fresh Docker preflight and waits until noon if ready early. Starting the command at 12:30 would miss dispatch. No run is scheduled automatically.
 
@@ -43,6 +43,12 @@ node --env-file=.env scripts/nightly.js check 2026-12-23T12:00:00+05:30
 This checks fork ownership, write permission metadata, squash support, baseline gate, npm inventory, Sonar eligibility and isolated tests. It does not exercise a live merge or validate sustained model availability. Confirm the Night Crew project's own gate and CI on the exact release commit, protect the base against concurrent updates and keep the host on AC power with a stable connection. The GitHub merge endpoint pins the PR head and cannot atomically pin the base.
 
 ## Launch only when ready
+
+Launch runs a fresh Tirion challenge and refuses dispatch if the primary route did not answer successfully within the last hour. A fallback answer cannot satisfy the probe. The separate check command is informational. To require the ChatGPT OAuth profile for every attempt, set `TIRION_ROUTE=local` and `TIRION_EXPECTED_PROFILE=chatgpt`. This pins the worker to the primary profile, checks its authentication and retries a confirmed rate limit once after a short delay. Authentication checks cannot measure the remaining ChatGPT allowance.
+
+Read the preflight's dependency counts separately. Triage accepts version ranges. A viable preview also excludes duplicate work, refreshes the lockfile in Docker and checks the resulting diff. It still needs a real Tirion proposal, tests and gates. Unknown and failed previews carry no approval. The preview budget is six minutes. The live run records provider responses in `provider-usage.jsonl` with numeric rate-limit headers when supplied. Missing values stay unknown.
+
+Morning delivery is optional. Set `NIGHTCREW_NOTIFY=1` and provide an official Slack or Discord incoming webhook in `NIGHTCREW_WEBHOOK_URL` to send aggregate counts after completion. The launcher records the delivery attempt before sending. It won't automatically retry an ambiguous response. The local HTML report works without a webhook. To request a separate manual delivery, run `node --env-file=.env scripts/report.js <run-id> --notify`.
 
 The following command can write to the fork. It creates a detached PowerShell process on Windows. Run it once from the repository root shortly before the window. Do not run other writers against this fork. Allow time for the repeated preflight. The power request lasts only while the wrapper runs. Keep the machine logged in and the lid open.
 
