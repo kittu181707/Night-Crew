@@ -72,6 +72,23 @@ test('unverified original Sonar finding is distinct from an OK gate in the exist
   assert.equal(trouble.split('original-finding → receipt').length - 1, 1);
 });
 
+test('historical generic finding failures are explained without rewriting evidence', () => {
+  const r = withFinding(receipt(), { status: 'unverified', reason: 'FINDING_NOT_RETURNED' });
+  r.verdict = 'needs_human';
+  r.reason = 'GATE_FAILED';
+  r.attempts[0]!.result = 'GATE_FAILED';
+  r.gate = { status: 'OK', head: 'b'.repeat(40), newIssues: 0 };
+  const before = JSON.stringify(r);
+  const html = receiptTrouble(r);
+  assert.match(html, /Historical generic GATE_FAILED \(gate OK; original finding unverified\)/);
+  assert.match(html, /Attempt 1: Historical generic GATE_FAILED/);
+  assert.match(html, /FINDING_NOT_RETURNED/);
+  assert.match(html, /Quality gate · OK/);
+  assert.equal(JSON.stringify(r), before);
+  r.gate = { ...r.gate, status: 'ERROR' };
+  assert.doesNotMatch(receiptTrouble(r), /Historical generic/);
+});
+
 test('missing Sonar evidence stays unknown and finding reasons never expose free text', () => {
   const r = withFinding(receipt(), { status: 'unverified', reason: 'private diagnostic <script>' });
   const html = receiptTrouble(r);

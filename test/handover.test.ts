@@ -45,6 +45,31 @@ test('completed observed run has a near-top, offline handover without changing u
   assert.equal(JSON.stringify({ receipts, completed, observations }), before);
 });
 
+test('finding holds distinguish new and historical reasons from actual gate failures', () => {
+  const r = receipt({ verdict: 'needs_human', reason: 'FINDING_UNVERIFIED', head, gate,
+    finding: { status: 'unverified', reason: 'FINDING_NOT_RETURNED', itemId: 'example',
+      rule: 'javascript:S1234', component: 'project:src/example.js', pr: 1, head } });
+  for (const reason of ['FINDING_UNVERIFIED', 'GATE_FAILED'] as const) {
+    r.reason = reason;
+    const before = JSON.stringify(r);
+    const model = handover([r], completed, [sample()]);
+    assert.deepEqual(model.outcomes, { needs_human: 1 });
+    assert.match(model.jobs[0]!.reason, /original SonarQube finding/);
+    assert.doesNotMatch(model.jobs[0]!.reason, /quality gate did not pass/);
+    if (reason === 'GATE_FAILED') assert.match(model.jobs[0]!.reason, /Historical generic GATE_FAILED: the gate was OK/);
+    assert.equal(JSON.stringify(r), before);
+  }
+  for (const status of ['ERROR', 'NONE'] as const) {
+    r.gate = { ...gate, status };
+    assert.match(handover([r], completed, []).jobs[0]!.reason, /quality gate did not pass/);
+  }
+  delete r.gate;
+  assert.match(handover([r], completed, []).jobs[0]!.reason, /quality gate did not pass/);
+  r.gate = gate;
+  delete r.finding;
+  assert.match(handover([r], completed, []).jobs[0]!.reason, /quality gate did not pass/);
+});
+
 test('partial work and event-only items remain pending, with waiting distinguished from elapsed time', () => {
   const pending = receipt();
   delete pending.ended;

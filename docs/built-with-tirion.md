@@ -28,6 +28,8 @@ Tirion's local session list recorded the following 17 completed build and review
 | b9b7f5b6, 9cdd00b8, 17e5e282 | Passed live previews to Scout and fixed Windows child exit handling and imports. |
 | b9e796dc | Corrected strict TypeScript checks in the Scout and notification tests. |
 
+Four more Tirion sessions followed the live trials. Sessions `59abcecf` and `a2271afb` restored missing boundary line breaks in source proposals and replaced regex scanning with a linear walk. Sessions `213627e8` and `d384b0a2` distinguished unresolved finding evidence from a failing gate and added regression tests. This brings the documented build and review history to 72 sessions, including the earlier setup probes.
+
 ## What the history establishes
 
 Tirion was the main coding workspace for building the policy, workflow, verification and recovery components. Codex coordinated the sessions, implemented some adapters and workflow integration, revised generated code, ran checks and prepared the evidence. The repository has no reliable line-by-line authorship split. Of 33 commits at this revision, 27 credit both tools and six have neither trailer. Those trailers describe assistance, not individual edits.

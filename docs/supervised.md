@@ -111,3 +111,11 @@ The [trial policy](../policies/trials/trial-publish-drill.yml) allowed one new P
 The [supervisor](../runs/trial-publish-drill/drill.jsonl) confirmed the branch and absence of a PR, killed the worker at 04:09:12 UTC and restarted it under a new process ID. The [Omega log](../runs/trial-publish-drill.jsonl) resumes at verification. The crew tested both revisions, opened [PR #3](https://github.com/kittu181707/night-crew-highlightjs/pull/3), checked the exact PR gate twice and squashed it. The [resulting commit](https://github.com/kittu181707/night-crew-highlightjs/commit/b7a93a58316c9dcb70511ad036681fe4785ce540) matched the tested tree and the pinned parent. Its gate passed with zero new issues.
 
 This supervised drill lasted about eight minutes. It establishes recovery across a real branch write. Public revert-on-red and six unattended hours require separate evidence.
+
+## Review-only Sonar fix
+
+The operator selected one live S6861 finding for a supervised Level 1 trial. The [first proposal](../runs/trial-review-binding/tirion-1.patch) also removed a leading blank line. The two-line limit blocked it. Tirion then updated the worker to preserve missing boundary line breaks. With the same policy and a fresh source read, the [second proposal](../runs/trial-review-binding-retry/tirion-1.patch) changed just the export from `var` to `const`.
+
+The [trace](../runs/trial-review-binding-retry/trace.jsonl) records a baseline failure, its single successful retry and a passing candidate suite. The original baseline timing was 1,010 ms against a 1,000 ms limit. Both passing suites reported 1,844 tests, three skipped, zero failed and 159 assertions.
+
+The crew opened [PR #4](https://github.com/kittu181707/night-crew-highlightjs/pull/4) for review. In the [receipt](../runs/trial-review-binding-retry/sonar-77829b836cbe2aed-b7a93a58316c9dcb70511ad036681fe4785ce540.json), the quality gate is `OK` with zero new issues. The original issue was absent from the resolved findings response on the pinned revision. Its resolution remains unverified. The original receipt used the generic reason `GATE_FAILED` for that missing evidence. The disposition is `needs_human`. No merge was permitted.

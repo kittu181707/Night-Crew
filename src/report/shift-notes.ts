@@ -46,14 +46,17 @@ export function receiptTrouble(r: Receipt) {
     (findingReasons.length ? ' · ' + findingReasons.map(esc).join(', ') : '') +
     '. Quality gate · ' + (r.gate ? esc(r.gate.status) : 'not recorded') +
     '. A green gate alone does not verify the original finding.</p>';
+  const historicalFinding = finding?.status === 'unverified' && r.gate?.status === 'OK';
+  const reasonLabel = (reason: string) => historicalFinding && reason === 'GATE_FAILED'
+    ? 'Historical generic GATE_FAILED (gate OK; original finding unverified)' : reason;
   const reasons = new Set<string>();
-  if (r.reason) reasons.add(r.reason);
+  if (r.reason) reasons.add(reasonLabel(r.reason));
   const recordedAttempts = r.attempts ?? [];
   for (const a of recordedAttempts) {
-    if (a.result && a.result !== 'pass') reasons.add(a.result);
-    if (a.failure) reasons.add(a.failure);
+    if (a.result && a.result !== 'pass') reasons.add(reasonLabel(a.result));
+    if (a.failure) reasons.add(reasonLabel(a.failure));
   }
-  const attempts = recordedAttempts.map(a => `Attempt ${a.n}${a.n > 1 ? ' (retry)' : ''}: ${a.result ?? 'result not recorded'}`);
+  const attempts = recordedAttempts.map(a => `Attempt ${a.n}${a.n > 1 ? ' (retry)' : ''}: ${a.result ? reasonLabel(a.result) : 'result not recorded'}`);
   const retries = (r.flaky_retry ?? []).map(h => `${h.scope} flaky_retry: ` +
     (h.runs.map((run, i) => `run ${i + 1} ${run.result}`).join(' → ') || 'test results not recorded') +
     (h.runs.length < 2 ? (h.retryStarted ? '; retry started, result not recorded' : '; retry not recorded as started') : ''));

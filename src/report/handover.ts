@@ -38,6 +38,7 @@ const reasons: Record<Reason, string> = {
   BUILD_FAILED: 'The build failed.',
   TESTS_FAILED: 'Tests failed.',
   GATE_FAILED: 'The required quality gate did not pass.',
+  FINDING_UNVERIFIED: 'The original SonarQube finding was not affirmatively verified; a green gate alone is not proof.',
   DUPLICATE_WORK: 'Existing work prevented another change.',
   BASE_MOVED: 'The base revision changed.',
   REFUSED_BY_TRIAGE: 'Triage refused the item under the current policy.',
@@ -95,7 +96,10 @@ function job(r: Receipt): HandoverJob {
     priority = 5;
     action = 'Inspect the refusal and any lockfile diff. Leave the policy unchanged.';
   }
-  const reason = [r.reason ? reasons[r.reason] : undefined,
+  const historicalFinding = r.reason === 'GATE_FAILED' && r.finding?.status === 'unverified' && r.gate?.status === 'OK';
+  const reason = [historicalFinding
+    ? 'Historical generic GATE_FAILED: the gate was OK, but the original SonarQube finding was unverified.'
+    : r.reason ? reasons[r.reason] : undefined,
     r.lockConflict ? conflicts[r.lockConflict] : undefined, gate].filter(Boolean).join(' ');
   const label = r.item.class === 'dependency_bumps' && typeof r.item.name === 'string' && r.item.name.trim()
     ? r.item.name : r.item.id;

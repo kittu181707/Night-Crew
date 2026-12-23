@@ -305,7 +305,7 @@ export async function verify(ctx: Context, job: Job, action: string, reason?: De
       || f.head !== r.head || f.revisionBefore !== r.head || f.revisionAfter !== r.head) {
       r.finding = { ...f, status: 'unverified', reason: f.reason ?? 'IDENTITY_MISMATCH' };
       delete r.finding.resolution;
-      return stop(r, 'GATE_FAILED', 'needs_human');
+      return stop(r, 'FINDING_UNVERIFIED', 'needs_human');
     }
   }
   if (await ctx.services.git.base() !== r.base) return stop(r, 'BASE_MOVED');

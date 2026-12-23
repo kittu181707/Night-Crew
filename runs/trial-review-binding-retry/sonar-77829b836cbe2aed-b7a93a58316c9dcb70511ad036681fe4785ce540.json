@@ -1,0 +1,152 @@
+{
+  "item": {
+    "class": "sonar_fixes",
+    "id": "sonar-77829b836cbe2aed",
+    "path": "src/languages/lib/java.js",
+    "line": 6,
+    "rule": "javascript:S6861",
+    "type": "CODE_SMELL",
+    "severity": "CRITICAL"
+  },
+  "policyHash": "9f025b9f1fc04ce05423ad6fe6f06625a9c566fe37b4cee46c7c5275eabf13c3",
+  "base": "b7a93a58316c9dcb70511ad036681fe4785ce540",
+  "started": "2026-12-23T04:13:51.406Z",
+  "attempts": [
+    {
+      "n": 1,
+      "strategy": "Make the smallest direct edit.",
+      "worker": [
+        {
+          "call": 1,
+          "provider": "local",
+          "outcome": "completed"
+        }
+      ],
+      "result": "GATE_FAILED"
+    }
+  ],
+  "decisions": [
+    {
+      "role": "scout",
+      "action": "sonar-77829b836cbe2aed",
+      "source": "constraint",
+      "at": "2026-12-23T04:13:51.412Z"
+    },
+    {
+      "role": "triage",
+      "action": "proceed",
+      "source": "model",
+      "at": "2026-12-23T04:13:55.696Z"
+    },
+    {
+      "role": "fixer",
+      "action": "minimal",
+      "source": "model",
+      "at": "2026-12-23T04:14:00.789Z"
+    },
+    {
+      "role": "verifier",
+      "action": "verify",
+      "source": "model",
+      "at": "2026-12-23T04:14:15.570Z"
+    },
+    {
+      "role": "reporter",
+      "action": "risk",
+      "source": "model",
+      "at": "2026-12-23T04:17:01.283Z"
+    }
+  ],
+  "author": {
+    "id": "fixer",
+    "role": "fixer"
+  },
+  "verifier": {
+    "id": "verifier",
+    "role": "verifier"
+  },
+  "head": "b2631a3e56ca23bea8f1a5e4580469d94631b8e1",
+  "diff": {
+    "files": 1,
+    "lines": 2
+  },
+  "flaky_retry": [
+    {
+      "scope": "baseline",
+      "sha": "b7a93a58316c9dcb70511ad036681fe4785ce540",
+      "runs": [
+        {
+          "result": "TESTS_FAILED",
+          "failure": {
+            "name": "AssertionError",
+            "message": "highlighting 775328 bytes took 1010ms (budget 1000ms) - the anchor lookback may be unbounded",
+            "testName": "hljs yaml anchor lookback should keep anchor checks bounded on a long flow mapping"
+          },
+          "diagnostics": {
+            "stdout": {
+              "summaries": [
+                "1840 passing (5s)",
+                "3 pending",
+                "1 failing"
+              ],
+              "failure": {
+                "name": "AssertionError",
+                "message": "highlighting 775328 bytes took 1010ms (budget 1000ms) - the anchor lookback may be unbounded",
+                "testName": "hljs yaml anchor lookback should keep anchor checks bounded on a long flow mapping"
+              }
+            },
+            "stderr": {
+              "summaries": []
+            }
+          },
+          "exitCode": 1
+        },
+        {
+          "result": "pass",
+          "counts": {
+            "total": 1844,
+            "skipped": 3,
+            "failed": 0,
+            "assertions": 159
+          }
+        }
+      ],
+      "retryStarted": true
+    }
+  ],
+  "tests": {
+    "before": {
+      "total": 1844,
+      "skipped": 3,
+      "failed": 0,
+      "assertions": 159
+    },
+    "after": {
+      "total": 1844,
+      "skipped": 3,
+      "failed": 0,
+      "assertions": 159
+    }
+  },
+  "pr": 4,
+  "url": "https://github.com/kittu181707/night-crew-highlightjs/pull/4",
+  "gate": {
+    "head": "b2631a3e56ca23bea8f1a5e4580469d94631b8e1",
+    "status": "OK",
+    "newIssues": 0
+  },
+  "finding": {
+    "status": "unverified",
+    "itemId": "sonar-77829b836cbe2aed",
+    "rule": "javascript:S6861",
+    "component": "kittu181707_night-crew-highlightjs:src/languages/lib/java.js",
+    "pr": 4,
+    "head": "b2631a3e56ca23bea8f1a5e4580469d94631b8e1",
+    "revisionBefore": "b2631a3e56ca23bea8f1a5e4580469d94631b8e1",
+    "revisionAfter": "b2631a3e56ca23bea8f1a5e4580469d94631b8e1",
+    "reason": "FINDING_NOT_RETURNED"
+  },
+  "reason": "GATE_FAILED",
+  "verdict": "needs_human",
+  "ended": "2026-12-23T04:17:01.287Z"
+}

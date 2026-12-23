@@ -61,7 +61,9 @@ test('unavailable or mismatched affirmative evidence leaves a green PR for a hum
     };
     const [r] = await runCrew(options);
     assert.equal(r?.verdict, 'needs_human', cause);
-    assert.equal(r.reason, 'GATE_FAILED');
+    assert.equal(r.reason, 'FINDING_UNVERIFIED');
+    assert.equal(r.attempts.at(-1)?.result, 'FINDING_UNVERIFIED');
+    assert.equal(r.gate?.status, 'OK');
     assert.equal(r.gate?.newIssues, 0);
     assert.equal(r.finding?.status, 'unverified');
     assert.ok(r.finding);
@@ -70,6 +72,25 @@ test('unavailable or mismatched affirmative evidence leaves a green PR for a hum
     assert.equal(calls.merges, 0);
     assert.equal(calls.fixes, 1);
     assert.doesNotMatch(JSON.stringify(r), /private/);
+  }
+});
+
+test('actual gate failures keep GATE_FAILED and never request finding proof or merge', async t => {
+  for (const cause of ['red', 'none', 'issues', 'stale', 'throws']) {
+    const { options, services, calls } = guardedFixture(t);
+    let findings = 0;
+    services.sonar.finding = async () => { findings++; throw new Error('unexpected'); };
+    services.sonar.gate = async (_, head) => {
+      if (cause === 'throws') throw new Error('unavailable');
+      return { head: cause === 'stale' ? shaA : head,
+        status: cause === 'red' ? 'ERROR' : cause === 'none' ? 'NONE' : 'OK',
+        newIssues: cause === 'issues' ? 1 : 0 };
+    };
+    const [r] = await runCrew(options);
+    assert.equal(r?.reason, 'GATE_FAILED', cause);
+    assert.equal(r.verdict, 'failed', cause);
+    assert.equal(findings, 0, cause);
+    assert.equal(calls.merges, 0, cause);
   }
 });
 

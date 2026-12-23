@@ -59,6 +59,18 @@ test('writer assigns timestamps and run IDs, appends on reopen and isolates runs
   assert.equal(parseRunLog(readFileSync(path, 'utf8')).length, 2);
 });
 
+test('finding reason is bounded and historical generic reasons remain unchanged', () => {
+  for (const reason of ['FINDING_UNVERIFIED', 'GATE_FAILED'] as const) {
+    const entry = { ...input, agent: 'verifier', stage: 'verify', event: 'needs_human',
+      reason, timestamp: '2026-12-21T00:00:00.000Z', runId: 'trial' };
+    const text = JSON.stringify(entry) + '\n';
+    assert.equal(JSON.stringify(parseRunLog(text)[0]) + '\n', text);
+  }
+  const entry = { ...input, reason: 'FINDING_UNVERIFIED_EXTRA',
+    timestamp: '2026-12-21T00:00:00.000Z', runId: 'trial' };
+  assert.throws(() => parseRunLog(JSON.stringify(entry) + '\n'), /Invalid run-log data/);
+});
+
 test('untrusted input cannot add fields, accessors, prototypes or evidence text', (t) => {
   const { directory, cleanup } = temporary();
   t.after(cleanup);

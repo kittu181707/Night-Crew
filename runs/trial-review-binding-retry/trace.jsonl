@@ -1,0 +1,15 @@
+{"at":"2026-12-23T04:13:48.673Z","runId":"trial-review-binding-retry","itemId":"sonar-77829b836cbe2aed","level":1,"workerRoute":{"mode":"local","expectedProfile":"chatgpt"},"policyHash":"9f025b9f1fc04ce05423ad6fe6f06625a9c566fe37b4cee46c7c5275eabf13c3","maxItems":1,"kind":"supervised trial, not qualifying unattended evidence"}
+{"at":"2026-12-23T04:13:55.662Z","event":"model","provider":"groq","model":"openai/gpt-oss-120b","status":200,"ms":849}
+{"at":"2026-12-23T04:14:00.762Z","event":"model","provider":"groq","model":"openai/gpt-oss-120b","status":200,"ms":626}
+{"at":"2026-12-23T04:14:01.789Z","event":"tirion_started","itemId":"sonar-77829b836cbe2aed","item":{"class":"sonar_fixes","id":"sonar-77829b836cbe2aed","path":"src/languages/lib/java.js","line":6,"rule":"javascript:S6861","type":"CODE_SMELL","severity":"CRITICAL"},"attempt":1}
+{"at":"2026-12-23T04:14:15.057Z","event":"tirion_completed","itemId":"sonar-77829b836cbe2aed","attempt":1,"ms":13268}
+{"at":"2026-12-23T04:14:15.554Z","event":"model","provider":"groq","model":"openai/gpt-oss-120b","status":200,"ms":465}
+{"at":"2026-12-23T04:14:33.559Z","event":"suite_started","sha":"b7a93a58316c9dcb70511ad036681fe4785ce540"}
+{"at":"2026-12-23T04:15:04.362Z","event":"suite_failed","sha":"b7a93a58316c9dcb70511ad036681fe4785ce540"}
+{"at":"2026-12-23T04:15:04.372Z","event":"suite_started","sha":"b7a93a58316c9dcb70511ad036681fe4785ce540"}
+{"at":"2026-12-23T04:15:35.374Z","event":"suite_completed","sha":"b7a93a58316c9dcb70511ad036681fe4785ce540","result":{"total":1844,"skipped":3,"failed":0,"assertions":159}}
+{"at":"2026-12-23T04:15:35.384Z","event":"suite_started","sha":"b2631a3e56ca23bea8f1a5e4580469d94631b8e1"}
+{"at":"2026-12-23T04:16:07.696Z","event":"suite_completed","sha":"b2631a3e56ca23bea8f1a5e4580469d94631b8e1","result":{"total":1844,"skipped":3,"failed":0,"assertions":159}}
+{"at":"2026-12-23T04:16:58.806Z","event":"gate","target":4,"expected":"b2631a3e56ca23bea8f1a5e4580469d94631b8e1","result":{"head":"b2631a3e56ca23bea8f1a5e4580469d94631b8e1","status":"OK","newIssues":0}}
+{"at":"2026-12-23T04:17:01.269Z","event":"model","provider":"groq","model":"openai/gpt-oss-120b","status":200,"ms":609}
+{"at":"2026-12-23T04:17:01.352Z","event":"trial_completed","success":false,"items":[{"itemId":"sonar-77829b836cbe2aed","verdict":"needs_human","reason":"GATE_FAILED"}]}

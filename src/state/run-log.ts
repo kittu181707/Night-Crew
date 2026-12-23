@@ -7,7 +7,7 @@ export const STAGES = Object.freeze(['run', 'scout', 'triage', 'fix', 'verify', 
 export const EVENTS = Object.freeze(['started', 'completed', 'skipped', 'failed', 'refused', 'resumed', 'waiting', 'needs_human', 'reverted'] as const);
 export const REASONS = Object.freeze([
   'BLOCKED_PATH', 'DIFF_TOO_LARGE', 'SUPPRESSION_ADDED', 'TESTS_REMOVED',
-  'BUILD_FAILED', 'TESTS_FAILED', 'GATE_FAILED', 'DUPLICATE_WORK',
+  'BUILD_FAILED', 'TESTS_FAILED', 'GATE_FAILED', 'FINDING_UNVERIFIED', 'DUPLICATE_WORK',
   'BASE_MOVED', 'REFUSED_BY_TRIAGE', 'ATTEMPTS_EXHAUSTED', 'INTERRUPTED', 'ITEM_PACING', 'PROPOSAL_FAILED', 'AGENT_DEFERRED',
 ] as const);
 

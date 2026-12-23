@@ -4,6 +4,8 @@
 
 ## Scope and freeze
 
+The [post-drill check](../runs/preflight-after-drill.json) found nine outdated dependencies and seven that passed initial triage. Six failed the refreshed diff checks and one already had an open PR. **Zero fresh dependency previews passed** at 09:50 IST. The baseline passed on its single retry. The crew can monitor, refuse work and discover new releases, but another merge depends on the live inventory.
+
 The ordinary [owner policy](../nightcrew.yml) stays at Level 0. Only the explicit launcher uses the frozen [Level 2 policy](../policies/overnight/nightcrew.yml). The policy permits at most 20 PRs and 12 merges on the named fork. Only eligible dependency patches and minor updates are enabled. [Source trials](supervised.md) did not clear review. Following the [live recovery drill](supervised.md#december-23-live-recovery-drill), the owner policy allows 80 manifest lines and 160 lockfile lines separately. An existing direct package requirement can change only if the same locked installation satisfies both ranges. Changes to other packages, new requirements, unrelated metadata and major upgrades remain blocked.
 
 The window is **12:00–18:30 Asia/Kolkata** on December 23, 2026. The launcher accepts dispatch from noon through **12:30:00 IST** inclusive. A 17:00 start would leave only 90 minutes in this window and is rejected. Plan to finish the separate host and release checks by 11:40 IST. Start the wrapper around 11:45 IST with the noon timestamp below. It runs a fresh Docker preflight and waits until noon if ready early. Starting the command at 12:30 would miss dispatch. No run is scheduled automatically.

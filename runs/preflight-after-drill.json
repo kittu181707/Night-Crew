@@ -1,0 +1,106 @@
+{
+  "mode": "check",
+  "at": "2026-12-23T04:20:44.906Z",
+  "window": {
+    "start": "2026-12-23T06:30:00.000Z",
+    "end": "2026-12-23T13:00:00.000Z"
+  },
+  "expectedPolicyHash": "4b8cc2689be8f19d3bfddf00c1bf616cba7f64bbf3e4e7be16c9a1786bc37740",
+  "repo": "kittu181707/night-crew-highlightjs",
+  "head": "b7a93a58316c9dcb70511ad036681fe4785ce540",
+  "gate": {
+    "head": "b7a93a58316c9dcb70511ad036681fe4785ce540",
+    "status": "OK",
+    "newIssues": 0
+  },
+  "checks": {
+    "total": 1844,
+    "skipped": 3,
+    "failed": 0,
+    "assertions": 159
+  },
+  "flaky_retry": [
+    {
+      "scope": "baseline",
+      "sha": "b7a93a58316c9dcb70511ad036681fe4785ce540",
+      "runs": [
+        {
+          "result": "TESTS_FAILED",
+          "exitCode": 1
+        },
+        {
+          "result": "pass",
+          "counts": {
+            "total": 1844,
+            "skipped": 3,
+            "failed": 0,
+            "assertions": 159
+          }
+        }
+      ]
+    }
+  ],
+  "outdated": 9,
+  "dependencies": {
+    "counts": {
+      "inventory": 7,
+      "triaged": 7,
+      "viable": 0,
+      "refused": 6,
+      "duplicate": 1,
+      "unknown": 0,
+      "errors": 0
+    },
+    "candidates": [
+      {
+        "id": "dep-a656e16e32fe0a8a",
+        "status": "refused",
+        "reason": "REFUSED_BY_TRIAGE"
+      },
+      {
+        "id": "dep-a36d58a18e74a302",
+        "status": "refused",
+        "reason": "DIFF_TOO_LARGE"
+      },
+      {
+        "id": "dep-a908697cbf4a3ced",
+        "status": "refused",
+        "reason": "DIFF_TOO_LARGE"
+      },
+      {
+        "id": "dep-87b801c409392a65",
+        "status": "refused",
+        "reason": "REFUSED_BY_TRIAGE"
+      },
+      {
+        "id": "dep-c07559630d22bde0",
+        "status": "refused",
+        "reason": "REFUSED_BY_TRIAGE"
+      },
+      {
+        "id": "dep-5b572252a67b66b0",
+        "status": "refused",
+        "reason": "DIFF_TOO_LARGE"
+      },
+      {
+        "id": "dep-8014507cc4e63f82",
+        "status": "duplicate",
+        "reason": "DUPLICATE_WORK"
+      }
+    ]
+  },
+  "sonar": {
+    "inventory": 189,
+    "triaged": 0,
+    "preview": "NOT_EVALUATED"
+  },
+  "preview": "READ_ONLY_DETERMINISTIC_NOT_TIRION_OR_BUILD_EVIDENCE",
+  "routes": [
+    "gemini",
+    "groq"
+  ],
+  "workerProbe": {
+    "status": "NOT_PROBED_INFORMATIONAL"
+  },
+  "workerRoute": "local"
+}
