@@ -1,5 +1,0 @@
-Level 0 local deterministic policy-only review of kittu181707/night-crew-highlightjs. No models or Omega agents were run.
-No repository changes, proposals, builds, tests, PRs, merges or quality-gate approvals.
-Dependency inventory uses root npm manifests in Docker with lifecycle scripts disabled.
-This preview lists Sonar observations. It grants no authority to fix a rule.
-Sonar is off for this review.

@@ -20,3 +20,7 @@ node_modules/
 *~
 /test-results/
 /runs/.nightcrew/
+
+# Keep new local runs and trial policies private until explicitly selected.
+/runs/*
+/policies/trials/*

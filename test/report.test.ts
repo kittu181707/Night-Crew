@@ -19,11 +19,11 @@ test('rebuilds both historical runs and the measured run without touching raw ev
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   for (const run of ['level-one','level-one-b','inventory-check']) {
     const root = join(dir, run);
-    cpSync(join('runs',run), root, { recursive: true });
-    const log = read(join('runs', run + '.jsonl'));
+    cpSync(join('test', 'fixtures', 'runs',run), root, { recursive: true });
+    const log = read(join('test', 'fixtures', 'runs', run + '.jsonl'));
     writeFileSync(root + '.jsonl', log);
     const result = read(generate(dir, run));
-    assert.equal(result, read(join('runs',run,'index.html')).replaceAll('\r\n','\n'));
+    assert.equal(result, read(join('test', 'fixtures', 'runs',run,'index.html')).replaceAll('\r\n','\n'));
     assert.equal(read(root + '.jsonl'), log);
     assert.ok(result.indexOf('What went wrong') < result.indexOf('Merged changes'));
     assert.ok(!result.includes('<script'));
@@ -43,7 +43,7 @@ test('rebuilds both historical runs and the measured run without touching raw ev
 });
 
 test('log gaps are visible and a resume never invents a stop time', () => {
-  const events = parseRunLog(read('runs/level-one.jsonl'));
+  const events = parseRunLog(read('test/fixtures/runs/level-one.jsonl'));
   const s = summarize([], events);
   assert.equal(s.resumes.length, 1);
   assert.equal(events[s.resumes[0]!.line - 1]?.event, 'resumed');
@@ -86,8 +86,8 @@ test('overnight journal shows actual observations and rejects stale or damaged e
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const run = 'inventory-check';
   const root = join(dir, run);
-  cpSync(join('runs', run), root, { recursive: true });
-  cpSync(join('runs', run + '.jsonl'), root + '.jsonl');
+  cpSync(join('test', 'fixtures', 'runs', run), root, { recursive: true });
+  cpSync(join('test', 'fixtures', 'runs', run + '.jsonl'), root + '.jsonl');
   const journal = join(root, 'observe.jsonl');
   const sha = 'a'.repeat(40);
   const base = { sha, at: '2026-01-01T00:00:00Z', sonar: 0, outdated: 2 };
@@ -120,8 +120,8 @@ test('observed reports accept unfinished receipts but reject unvalidated handove
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const run = 'inventory-check';
   const root = join(dir, run);
-  cpSync(join('runs', run), root, { recursive: true });
-  cpSync(join('runs', run + '.jsonl'), root + '.jsonl');
+  cpSync(join('test', 'fixtures', 'runs', run), root, { recursive: true });
+  cpSync(join('test', 'fixtures', 'runs', run + '.jsonl'), root + '.jsonl');
   const sha = 'a'.repeat(40);
   writeFileSync(join(root, 'observe.jsonl'), JSON.stringify({ sha, at: '2026-01-01T00:00:00Z', sonar: null, outdated: null }));
   const file = join(root, readdirSync(root).find(f => f.startsWith('dep-') && f.endsWith('.json'))!);

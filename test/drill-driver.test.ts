@@ -14,8 +14,8 @@ test('report generation ignores JSON drill pins without changing receipts', t =>
   const directory = mkdtempSync(join(tmpdir(), 'drill-report-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const run = 'level-one';
-  cpSync(join('runs', run), join(directory, run), { recursive: true });
-  cpSync(join('runs', run + '.jsonl'), join(directory, run + '.jsonl'));
+  cpSync(join('test', 'fixtures', 'runs', run), join(directory, run), { recursive: true });
+  cpSync(join('test', 'fixtures', 'runs', run + '.jsonl'), join(directory, run + '.jsonl'));
   const before = readFileSync(generate(directory, run), 'utf8');
   const file = join(directory, run, 'drill-inputs.pin');
   const pins = { runId: run, policyHash: 'f'.repeat(64), base: 'a'.repeat(40) };

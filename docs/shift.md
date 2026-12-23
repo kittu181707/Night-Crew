@@ -48,6 +48,11 @@ The log records one start, one completion and no resume. The crew ran without op
 
 ## How to check recovery
 
-The qualifying shift was uninterrupted. In a [separate supervised drill](../runs/trial-publish-drill/drill.jsonl), a real worker died after the branch reached GitHub and before the pull request existed. [PR #3](https://github.com/kittu181707/night-crew-highlightjs/pull/3) and the [write trace](../runs/trial-publish-drill/trace.jsonl) show what happened after the restart. See the [repeatable checks](../README.md#pull-the-plug).
+The qualifying shift was uninterrupted. In a [separate supervised drill](../runs/trial-publish-drill/drill.jsonl), a real worker died after the branch reached GitHub and before the pull request existed. [PR #3](https://github.com/kittu181707/night-crew-highlightjs/pull/3) and the [write trace](../runs/trial-publish-drill/trace.jsonl) show what happened after the restart. See the [repeatable checks](../README.md#test-crash-recovery).
 
 For the interactive report, extract the repository and open `runs/night-1798018200000/index.html` with the rest of the directory intact.
+
+## Other checks
+
+- [PR #4](https://github.com/kittu181707/night-crew-highlightjs/pull/4) stayed open because the Cloud analysis did not confirm resolution of the original issue. A [local SonarQube replay](../runs/replay-4f91d35a-0e0d-48e8-a4bb-0d86638116c1.json) tracked S6861 from open to fixed. The [original review notes](https://github.com/kittu181707/Night-Crew/blob/be2a2bf/docs/supervised.md) document the trial referenced by the frozen policy.
+- The [rollback test](../runs/rollback-e362c4e1-c31e-476f-903b-83b9c00b17f1.json) used an isolated repository. The public fork never required a rollback.

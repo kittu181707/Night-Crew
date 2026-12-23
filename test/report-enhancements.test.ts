@@ -95,8 +95,8 @@ test('generation exposes aggregate counts without changing any original JSON or 
   const directory = mkdtempSync(join(tmpdir(), 'report-enhancements-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const run = 'inventory-check';
-  cpSync(join('runs', run), join(directory, run), { recursive: true });
-  cpSync(join('runs', run + '.jsonl'), join(directory, run + '.jsonl'));
+  cpSync(join('test', 'fixtures', 'runs', run), join(directory, run), { recursive: true });
+  cpSync(join('test', 'fixtures', 'runs', run + '.jsonl'), join(directory, run + '.jsonl'));
   const originals = [run + '.jsonl', ...readdirSync(join(directory, run))
     .filter(f => f.endsWith('.json') || f.endsWith('.jsonl')).map(f => join(run, f))];
   const before = originals.map(f => readFileSync(join(directory, f)));

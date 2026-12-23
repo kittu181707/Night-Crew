@@ -1,3 +1,0 @@
-{"at":"2026-12-21T13:09:47.858Z","runId":"trial-sonar-one","itemId":"sonar-088e055130cb0479","level":1,"policyHash":"d218b371e80cd15729c4057de60c85711d6dfd3ee0a9d7aab4d68f0a1f9494fa","maxItems":1,"kind":"supervised trial, not qualifying unattended evidence"}
-{"at":"2026-12-21T13:09:51.239Z","event":"model","model":"openai/gpt-oss-120b","status":200,"ms":809}
-{"at":"2026-12-21T13:09:52.091Z","event":"model","model":"openai/gpt-oss-120b","status":200,"ms":617}
