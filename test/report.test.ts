@@ -7,6 +7,7 @@ import { parseRunLog } from '../src/state/run-log.js';
 import { summarize } from '../src/report/summary.js';
 import { generate } from '../src/report/generate.js';
 import { render } from '../src/report/render.js';
+import { stylesheet } from '../src/report/page.js';
 import { name, receiptPage } from '../src/receipts/view.js';
 import { fixture } from './crew-fixture.js';
 import { runCrew } from '../src/crew/run.js';
@@ -96,6 +97,15 @@ test('overnight journal shows actual observations and rejects stale or damaged e
   writeFileSync(journal, raw);
   const html = read(generate(dir, run));
   assert.match(html, /3 observations · 2 revisions · 1 gate failures · 2 partial samples/);
+  assert.match(html, /<div class="samples" role="region" aria-label="Branch observations">/);
+  assert.doesNotMatch(html, /<div class="samples"[^>]*tabindex/);
+  for (const css of [stylesheet, read(join(dir, 'nightcrew.css')), read('runs/nightcrew.css')]) {
+    assert.doesNotMatch(css, /\.samples\s*\{[^}]*(?:overflow|max-height)/);
+    assert.doesNotMatch(css, /\.samples table\s*\{[^}]*min-width/);
+  }
+  const committed = read('runs/night-1798018200000/index.html');
+  assert.match(committed, /<div class="samples" role="region" aria-label="Branch observations">/);
+  assert.doesNotMatch(committed, /<div class="samples"[^>]*tabindex/);
   assert.match(html, /OK<\/td><td>0/);
   assert.match(html, /ERROR<\/td><td>Not recorded/);
   assert.equal(read(journal), raw);

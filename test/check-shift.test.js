@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
+import { mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import { checkEvidence, checkShift, loadEvidence } from '../scripts/check-shift.js';
 
@@ -63,6 +66,85 @@ test('sanitizes IDs before filesystem access and never echoes them', () => {
     assert.doesNotMatch(JSON.stringify(result), /SECRET/);
   }
   assert.equal(checkShift('night-1', 'SECRET/nonexistent').reason, 'EVIDENCE_UNREADABLE');
+});
+
+function temporaryEvidence(t) {
+  const root = mkdtempSync(join(tmpdir(), 'check-shift-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const runs = join(root, 'runs');
+  const directory = join(runs, id);
+  const policy = join(root, 'policies', 'overnight');
+  mkdirSync(directory, { recursive: true });
+  mkdirSync(policy, { recursive: true });
+  const jsonl = rows => rows.map(row => JSON.stringify(row)).join('\n');
+  writeFileSync(join(runs, `${id}.jsonl`), jsonl(fixture.log));
+  for (const receipt of fixture.receipts) {
+    writeFileSync(join(directory, receipt.name), JSON.stringify(receipt.value));
+  }
+  writeFileSync(join(directory, 'measurements.json'), JSON.stringify(fixture.measurements));
+  writeFileSync(join(directory, 'observe.jsonl'), jsonl(fixture.observations));
+  writeFileSync(join(policy, 'nightcrew.yml'), fixture.policy);
+  writeFileSync(join(policy, 'sha256.txt'), fixture.frozenHash);
+  return { root, runs, directory };
+}
+
+function unreadable(root, runId = id) {
+  const result = checkShift(runId, root);
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, 'EVIDENCE_UNREADABLE');
+  assert.doesNotMatch(JSON.stringify(result), /SECRET|stack|TypeError/);
+  assert.throws(() => loadEvidence(runId, root), /EVIDENCE_UNREADABLE/);
+}
+
+test('valid but absent ID cannot select a different run or a suffix lookalike', t => {
+  const { root, runs } = temporaryEvidence(t);
+  assert.equal(checkShift(id, root).ok, true);
+  const absent = 'night-123';
+  mkdirSync(join(runs, `${absent}4`));
+  writeFileSync(join(runs, `${absent}.jsonl.bak`), 'SECRET');
+  unreadable(root, absent);
+  mkdirSync(join(runs, absent));
+  unreadable(root, absent);
+  rmSync(join(runs, absent), { recursive: true });
+  writeFileSync(join(runs, absent), 'SECRET');
+  writeFileSync(join(runs, `${absent}.jsonl`), 'SECRET');
+  unreadable(root, absent);
+  rmSync(join(runs, absent));
+  mkdirSync(join(runs, absent));
+  rmSync(join(runs, `${absent}.jsonl`));
+  mkdirSync(join(runs, `${absent}.jsonl`));
+  unreadable(root, absent);
+});
+
+test('receipt, measurement and observation entries must be regular files', async t => {
+  for (const name of [fixture.receipts[0].name, 'measurements.json', 'observe.jsonl']) {
+    await t.test(name, child => {
+      const { root, directory } = temporaryEvidence(child);
+      const path = join(directory, name);
+      rmSync(path);
+      mkdirSync(path);
+      unreadable(root);
+    });
+  }
+});
+
+test('symlinks cannot supply run directories, logs or evidence files', async t => {
+  for (const name of ['directory', 'log', fixture.receipts[0].name, 'measurements.json', 'observe.jsonl']) {
+    await t.test(name, child => {
+      const { root, runs, directory } = temporaryEvidence(child);
+      const path = name === 'directory' ? directory : name === 'log' ? join(runs, `${id}.jsonl`) : join(directory, name);
+      const target = join(root, 'SECRET-target');
+      renameSync(path, target);
+      try {
+        symlinkSync(target, path, name === 'directory' ? 'dir' : 'file');
+      } catch (error) {
+        if (!['EPERM', 'ENOTSUP', 'EOPNOTSUPP'].includes(error.code)) throw error;
+        child.skip('Filesystem does not permit creating this symlink');
+        return;
+      }
+      unreadable(root);
+    });
+  }
 });
 
 test('missing or malformed evidence fails closed with bounded diagnostics', () => {

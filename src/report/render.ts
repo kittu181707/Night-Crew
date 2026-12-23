@@ -54,7 +54,7 @@ function observations(samples: Measurement[]) {
   return `<article><b>Branch monitoring</b>
     <p>${samples.length} observations · ${revisions.size} revisions · ${failures} gate failures · ${partial} partial samples</p>
     <small>Gate and new issues match the sampled revision. Open issues are project totals. Waiting time includes read-only monitoring.</small>
-    <details><summary>Inspect observations</summary><div class="samples" tabindex="0" role="region" aria-label="Branch observations">
+    <details><summary>Inspect observations</summary><div class="samples" role="region" aria-label="Branch observations">
     <table><thead><tr><th>UTC</th><th>Commit</th><th>Gate</th><th>New issues</th><th>Open issues</th><th>Outdated</th></tr></thead>
     <tbody>${rows}</tbody></table></div><a href="observe.jsonl">Raw observations ↗</a></details></article>`;
 }

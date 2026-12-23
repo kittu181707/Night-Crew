@@ -63,14 +63,25 @@ function jsonLines(text) {
 /** Read evidence only. No runtime imports, generated code, writes or remote queries. */
 export function loadEvidence(id, root = fileURLToPath(new URL('../', import.meta.url))) {
   requireEvidence(validId(id), 'INVALID_RUN_ID');
-  const directory = join(root, 'runs', id);
+  const trustedRunsRoot = join(root, 'runs');
+  const runs = readdirSync(trustedRunsRoot, { withFileTypes: true });
+  const run = runs.find(entry => entry.name === id && entry.isDirectory());
+  const log = runs.find(entry => entry.name === `${id}.jsonl` && entry.isFile());
+  requireEvidence(run && log, 'EVIDENCE_UNREADABLE');
+  const directory = join(trustedRunsRoot, run.name);
+  const entries = readdirSync(directory, { withFileTypes: true });
   const read = path => readFileSync(path, 'utf8');
+  const readEntry = name => {
+    const entry = entries.find(entry => entry.name === name && entry.isFile());
+    requireEvidence(entry, 'EVIDENCE_UNREADABLE');
+    return read(join(directory, entry.name));
+  };
   return {
-    log: jsonLines(read(join(root, 'runs', `${id}.jsonl`))),
-    receipts: readdirSync(directory).filter(name => name.endsWith('.json') && name !== 'measurements.json')
-      .map(name => ({ name, value: JSON.parse(read(join(directory, name))) })),
-    measurements: JSON.parse(read(join(directory, 'measurements.json'))),
-    observations: jsonLines(read(join(directory, 'observe.jsonl'))),
+    log: jsonLines(read(join(trustedRunsRoot, log.name))),
+    receipts: entries.filter(entry => entry.name.endsWith('.json') && entry.name !== 'measurements.json')
+      .map(entry => ({ name: entry.name, value: JSON.parse(readEntry(entry.name)) })),
+    measurements: JSON.parse(readEntry('measurements.json')),
+    observations: jsonLines(readEntry('observe.jsonl')),
     policy: readFileSync(join(root, 'policies', 'overnight', 'nightcrew.yml')),
     frozenHash: read(join(root, 'policies', 'overnight', 'sha256.txt')).trim(),
   };

@@ -143,3 +143,5 @@ The [evidence commit](https://github.com/kittu181707/Night-Crew/commit/4af65b9) 
 | ddeadf2e | Included the two evidence test suites in the CI check command. |
 
 Codex checked the generated changes, ran the tests, compared receipts with GitHub, wrote documentation and prepared the handover.
+
+Session 2c100679 addressed [S8707 on log selection](https://sonarcloud.io/project/issues?id=kittu181707_Night-Crew&open=AaKjxPGwirBHIlrcF9r4), [S8707 on the report directory](https://sonarcloud.io/project/issues?id=kittu181707_Night-Crew&open=AaKjxPGwirBHIlrcF9r5) and [S6845 on the observation table](https://sonarcloud.io/project/issues?id=kittu181707_Night-Crew&open=AaKjwU-oR6xQaeylsV8n). Tirion switched to selecting regular files and directories from a local listing, updated the table to use page scrolling and added regression tests. The generated report received the same presentation change. The recorded events and JSON receipts remain unchanged.
