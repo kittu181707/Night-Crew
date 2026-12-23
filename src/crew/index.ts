@@ -56,7 +56,9 @@ export async function runMaintenance(options: RunOptions) {
         const open = target.sonar_project_key ? await sonar.total().catch(() => null) : null;
         const inventory = async () => docker.inventory(await git.file(sha, 'package.json'), await git.file(sha, 'package-lock.json'));
         const result = await inventory().catch(() => null);
-        return { sha, at: new Date().toISOString(), sonar: open, outdated: result?.total ?? null };
+        const gate = options.endAt && target.sonar_project_key
+          ? await sonar.branchSnapshot(target.base_branch, sha).catch(() => null) : null;
+        return { ...(options.endAt && { gate: gate ?? null }), sha, at: new Date().toISOString(), sonar: open, outdated: result?.total ?? null };
       },
       tirion: options.worker ?? new Tirion(options.tirionPath, undefined, options.groqKey, options.tirionModel),
     },

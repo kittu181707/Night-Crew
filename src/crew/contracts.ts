@@ -13,6 +13,7 @@ export interface Measurement {
   at: string;
   sonar: number | null;
   outdated: number | null;
+  gate?: GateEvidence | null | undefined;
 }
 export interface Services {
   measure?(sha: string): Promise<Measurement>;
@@ -44,6 +45,22 @@ export interface FlakyRetry {
   runs: TestRun[];
   retryStarted?: boolean;
 }
+export type ImpactEvidence<T> = { status: 'observed'; value: T }
+  | { status: 'missing' | 'invalid' | 'limit' };
+export interface ImpactCounts { added: number; removed: number; changed: number }
+export interface DependencyImpact {
+  /** Advisory observations of the refreshed proposal, not verification or approval. */
+  declared: {
+    before: ImpactEvidence<{ section: string; requirement: string }>;
+    after: ImpactEvidence<{ section: string; requirement: string }>;
+  };
+  locked: { before: ImpactEvidence<string>; after: ImpactEvidence<string> };
+  inputs: Record<'manifestBefore' | 'manifestAfter' | 'lockBefore' | 'lockAfter', 'observed' | 'missing' | 'invalid' | 'limit'>;
+  lines: ImpactEvidence<{ added: number; removed: number; total: number }>;
+  lineCap: number;
+  packages: ImpactEvidence<ImpactCounts>;
+  requirements: ImpactEvidence<ImpactCounts & { sample: string[] }>;
+}
 export interface Receipt {
   item: WorkItem;
   policyHash: string;
@@ -53,6 +70,7 @@ export interface Receipt {
   verdict?: 'refused' | 'failed' | 'needs_human' | 'pr_open' | 'merged' | 'reverted' | 'read_only';
   reason?: Reason;
   lockConflict?: ReturnType<typeof import('../policy/dependencies.js').lockConflict>;
+  impact?: DependencyImpact;
   attempts: { n: Attempt; strategy: string; worker?: WorkerTrace[]; failure?: WorkerFailureCode; result?: Reason | 'pass' }[];
   decisions?: { role: Role; action: string; source: 'model' | 'constraint'; at: string }[];
   author?: AgentIdentity;

@@ -79,3 +79,28 @@ test('automatic rendering includes actual measurements and safe partial results'
   await runCrew(options);
   assert.equal(samples, 2);
 });
+
+test('overnight journal shows actual observations and rejects stale or damaged evidence', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'night-watch-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const run = 'inventory-check';
+  const root = join(dir, run);
+  cpSync(join('runs', run), root, { recursive: true });
+  cpSync(join('runs', run + '.jsonl'), root + '.jsonl');
+  const journal = join(root, 'observe.jsonl');
+  const sha = 'a'.repeat(40);
+  const base = { sha, at: '2026-01-01T00:00:00Z', sonar: 0, outdated: 2 };
+  const first = { ...base, gate: { head: sha, status: 'OK', newIssues: 0 } };
+  const second = { ...base, at: '2026-01-01T00:05:00Z', gate: { head: sha, status: 'ERROR', newIssues: null } };
+  const raw = [first, second, { ...base, sha: 'b'.repeat(40), sonar: null }].map(m => JSON.stringify(m)).join('\n');
+  writeFileSync(journal, raw);
+  const html = read(generate(dir, run));
+  assert.match(html, /3 observations · 2 revisions · 1 gate failures · 2 partial samples/);
+  assert.match(html, /OK<\/td><td>0/);
+  assert.match(html, /ERROR<\/td><td>Not recorded/);
+  assert.equal(read(journal), raw);
+  writeFileSync(journal, JSON.stringify({ ...first, sha: 'c'.repeat(40) }));
+  assert.throws(() => generate(dir, run), /Observation revision mismatch/);
+  writeFileSync(journal, raw + '\n{');
+  assert.throws(() => generate(dir, run), SyntaxError);
+});

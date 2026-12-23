@@ -66,7 +66,8 @@ export class Sonar {
     return result.analyses[0];
   }
 
-  private async main(branch: string, head: string): Promise<GateEvidence | undefined> {
+  async branchSnapshot(branch: string, head: string): Promise<GateEvidence | undefined> {
+    sha.parse(head);
     const latestInfo = await this.latest(branch);
     if (!latestInfo || latestInfo.revision !== head) return undefined;
 
@@ -100,7 +101,7 @@ export class Sonar {
     const end = Date.now() + timeoutMs;
     while (Date.now() < end) {
       signal?.throwIfAborted();
-      const result = typeof target === 'number' ? await this.pull(String(number.parse(target)), head) : await this.main(target, head);
+      const result = typeof target === 'number' ? await this.pull(String(number.parse(target)), head) : await this.branchSnapshot(target, head);
       signal?.throwIfAborted();
       if (result && result.status !== 'NONE' && Date.now() < end) return result;
       await wait(Math.min(10000, end - Date.now()), undefined, { signal });

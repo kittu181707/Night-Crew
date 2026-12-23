@@ -72,7 +72,7 @@ export async function turn(ctx: Context, role: Role): Promise<Turn> {
     if (r.verdict === 'pr_open' && level === 2) {
       return {
         instructions:
-          'Assess the diff, tests and gate. Hold on any discrepancy or unexplained risk. Merge only if gate head matches and no issues are new.',
+          'Assess the diff, tests and gate. Impact is advisory evidence of the refreshed proposal, not runtime reachability or approval; missing or limited observations are not zero risk. Hold on any discrepancy or unexplained risk. Merge only if gate head matches and no issues are new.',
         choices: ['merge', 'hold'] as const,
         evidence: {
           item: r.item,
@@ -80,6 +80,7 @@ export async function turn(ctx: Context, role: Role): Promise<Turn> {
           tests: r.tests,
           gate: r.gate,
           diff: r.diff,
+          impact: r.impact,
         },
       };
     }
@@ -139,11 +140,11 @@ export async function turn(ctx: Context, role: Role): Promise<Turn> {
       }));
     return {
       instructions:
-        'Review the diff against the item and surrounding source. Defer risky changes, including regressions in compatibility, behavior or scope. Verify sends a proposal through independent diff, fresh-clone test and Sonar checks. It cannot grant merge approval.',
+        'Review the diff against the item and surrounding source. Impact is advisory evidence of the refreshed proposal, not runtime reachability or approval; missing or limited observations are not zero risk. Defer risky changes, including regressions in compatibility, behavior or scope. Verify sends a proposal through independent diff, fresh-clone test and Sonar checks. It cannot grant merge approval.',
       choices: ['verify', 'defer'] as const,
       evidence: {
         item: r.item,
-        level, changes,
+        level, changes, impact: r.impact,
       },
     };
   }

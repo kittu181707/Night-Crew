@@ -9,7 +9,9 @@ import { render } from './render.js';
 
 const sha = z.string().regex(/^[a-f0-9]{40}$/);
 const count = z.number().int().nonnegative();
-const measurement = z.object({ sha, at: z.iso.datetime(), sonar: count.nullable(), outdated: count.nullable() });
+const measurement = z.object({ sha, at: z.iso.datetime(), sonar: count.nullable(), outdated: count.nullable(),
+  gate: z.object({ head: sha, status: z.enum(['OK','ERROR','NONE']), newIssues: count.nullable() }).nullable().optional(),
+}).refine(m => !m.gate || m.gate.head === m.sha, 'Observation revision mismatch');
 const outcome = z.object({
   item: z.object({ id: z.string().regex(/^[a-z][a-z0-9.-]{0,47}$/i) }),
   base: sha, policyHash: z.string().regex(/^[a-f0-9]{64}$/),
@@ -33,6 +35,10 @@ export function generate(directory: string, run: string) {
   const path = join(dir, 'measurements.json');
   const counts = existsSync(path) ? z.object({ runId: z.literal(run), before: measurement, after: measurement, notes: z.array(z.string()).optional() })
     .parse(JSON.parse(readFileSync(path, 'utf8'))) : undefined;
+  const journal = join(dir, 'observe.jsonl');
+  const rawJournal = existsSync(journal) ? readFileSync(journal, 'utf8').trimEnd() : '';
+  const samples = rawJournal ? rawJournal.split(/\r?\n/)
+    .map(line => measurement.parse(JSON.parse(line))) : [];
   const receipts: Receipt[] = [];
   for (const file of readdirSync(dir).sort()) {
     if (!file.endsWith('.json') || file === 'measurements.json') continue;
@@ -48,6 +54,6 @@ export function generate(directory: string, run: string) {
   receipts.sort((a,b) => a.started.localeCompare(b.started));
   for (const r of receipts) save(join(dir, key(r) + '.html'), receiptPage(r, events));
   const index = join(dir, 'index.html');
-  save(index, render(run, receipts, events, counts));
+  save(index, render(run, receipts, events, counts, samples));
   return index;
 }

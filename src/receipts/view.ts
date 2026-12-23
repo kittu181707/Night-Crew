@@ -1,4 +1,4 @@
-import type { Receipt } from '../crew/contracts.js';
+import type { Receipt, ImpactEvidence, ImpactCounts } from '../crew/contracts.js';
 import type { RunEvent } from '../state/run-log.js';
 import { esc, page, section } from '../report/page.js';
 
@@ -41,6 +41,24 @@ export function retryEvidence(r: Receipt) {
     ${h.runs.length < 2 ? '<p>Retry result not recorded. An interrupted retry is not repeated.</p>' : ''}</article>`).join('');
 }
 
+/** Escaped HTML fragment for individual receipts and Morning Report consumers. */
+export function impactEvidence(r: Receipt) {
+  const impact = r.impact;
+  if (!impact) return '';
+  const show = <T>(e: ImpactEvidence<T>, format: (value: T) => string): string => e.status === 'observed'
+    ? format(e.value) : esc(e.status === 'limit' ? 'Assessment work limit reached' : e.status + ' input or field');
+  const declared = (e: typeof impact.declared.before) => show(e, v => esc(v.section) + ' · ' + esc(v.requirement));
+  const count = (v: ImpactCounts) => `${esc(v.added)} added · ${esc(v.removed)} removed · ${esc(v.changed)} changed`;
+  return `<article><p>Declared before → after · ${declared(impact.declared.before)} → ${declared(impact.declared.after)}</p>
+    <p>Locked before → after · ${show(impact.locked.before, esc)} → ${show(impact.locked.after, esc)}</p>
+    <p>Diff observed · ${show(impact.lines, v => `${esc(v.added)} added + ${esc(v.removed)} removed = ${esc(v.total)} lines`)} / policy cap · ${esc(impact.lineCap)}</p>
+    <p>Other lock package entries · ${show(impact.packages, count)}</p>
+    <p>Target requirement entries · ${show(impact.requirements, v => count(v) + ' · Sample of up to five names · ' + (v.sample.length ? v.sample.map(esc).join(', ') : 'none'))}</p>
+    <small>Inputs · ${Object.entries(impact.inputs).map(([key, status]) => esc(key) + ' · ' + esc(status)).join(' · ')}</small>
+    <p>Counts compare the proposed lockfile with the base. Other entries exclude the root and the direct target. Nested copies count separately. Requirement changes count each name once per dependency section.</p>
+    <small>Missing, invalid or unavailable inputs leave counts unknown. Policy, tests and gates determine approval.</small></article>`;
+}
+
 function checks(r: Receipt) {
   const tests = r.tests;
   const counts = tests ? (['total','failed','skipped','assertions'] as const).map((key) =>
@@ -74,6 +92,7 @@ export function receiptPage(r: Receipt, events: readonly RunEvent[]) {
   const highlight = focus ? `<article><small>Reporter focus · ${esc(focus)}</small><p>${esc(lead)}</p></article>` : '';
   return page(name(r), 'Change receipt', r.item.id + ' · ' + (r.ended ? r.verdict : 'in progress'),
     `<a href="index.html">← Morning Report</a> · <a href="${esc(file)}.json">Source JSON</a><p>${esc(r.started)} — ${esc(r.ended)}</p>` +
-    highlight + section('01', 'Change &amp; policy', evidence) + checks(r) +
+    highlight + section('01', 'Change &amp; policy', evidence) +
+    (r.impact ? section('01a', 'Dependency impact', impactEvidence(r)) : '') + checks(r) +
     section('04', 'Omega log lines', '<ol>' + lines(events,r.item.id) + '</ol>') + review);
 }

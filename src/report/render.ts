@@ -1,6 +1,6 @@
 import type { Measurement, Receipt } from '../crew/contracts.js';
 import type { RunEvent } from '../state/run-log.js';
-import { decision, key, lines, name, retryEvidence, workerEvidence } from '../receipts/view.js';
+import { decision, impactEvidence, key, lines, name, retryEvidence, workerEvidence } from '../receipts/view.js';
 import { esc, page, section } from './page.js';
 import { summarize } from './summary.js';
 
@@ -17,7 +17,8 @@ function inventory(m?: Measurements) {
 
 function row(r: Receipt, warn = false) {
   const status = r.ended ? r.verdict?.replaceAll('_',' ') : 'in progress';
-  return `<div class="row"><div><a href="${esc(key(r))}.html">${esc(name(r))} →</a><p>${esc(decision(r))}</p>${workerEvidence(r)}</div>
+  const impact = r.impact ? '<details><summary>Proposed dependency impact</summary>' + impactEvidence(r) + '</details>' : '';
+  return `<div class="row"><div><a href="${esc(key(r))}.html">${esc(name(r))} →</a><p>${esc(decision(r))}</p>${workerEvidence(r)}${impact}</div>
     <span class="tag ${warn ? 'warn' : ''}">${esc(status)}</span></div>`;
 }
 
@@ -40,7 +41,23 @@ function duration(ms?: number) {
   return Math.floor(seconds / 3600) + 'h ' + Math.floor(seconds / 60) % 60 + 'm ' + seconds % 60 + 's';
 }
 
-export function render(runId: string, receipts: Receipt[], events: RunEvent[], measurements?: Measurements) {
+function observations(samples: Measurement[]) {
+  if (!samples.length) return '';
+  const revisions = new Set(samples.map(m => m.sha));
+  const failures = samples.filter(m => m.gate?.status === 'ERROR').length;
+  const partial = samples.filter(m => m.sonar === null || m.outdated === null ||
+    m.gate?.newIssues == null || m.gate.status === 'NONE').length;
+  const rows = samples.map(m => `<tr><th scope="row">${esc(m.at)}</th><td title="${esc(m.sha)}">${esc(m.sha.slice(0, 10))}</td>
+    <td>${esc(m.gate?.status)}</td><td>${esc(m.gate?.newIssues)}</td><td>${esc(m.sonar)}</td><td>${esc(m.outdated)}</td></tr>`).join('');
+  return `<article><b>Branch monitoring</b>
+    <p>${samples.length} observations · ${revisions.size} revisions · ${failures} gate failures · ${partial} partial samples</p>
+    <small>Gate and new issues match the sampled revision. Open issues are project totals. Waiting time includes read-only monitoring.</small>
+    <details><summary>Inspect observations</summary><div class="samples" tabindex="0" role="region" aria-label="Branch observations">
+    <table><thead><tr><th>UTC</th><th>Commit</th><th>Gate</th><th>New issues</th><th>Open issues</th><th>Outdated</th></tr></thead>
+    <tbody>${rows}</tbody></table></div><a href="observe.jsonl">Raw observations ↗</a></details></article>`;
+}
+
+export function render(runId: string, receipts: Receipt[], events: RunEvent[], measurements?: Measurements, samples: Measurement[] = []) {
   const s = summarize(receipts, events);
   const stats = { Seen: s.seen, Merged: s.merged, Waiting: s.waiting, Refused: s.refused, Failed: s.failed, Reverted: s.reverted };
   const totals = Object.entries(stats).map(([label,n]) => `<div><b>${n}</b>${label}</div>`).join('');
@@ -65,7 +82,7 @@ export function render(runId: string, receipts: Receipt[], events: RunEvent[], m
     section('01','What went wrong',interrupted + trouble + retries + pending + resumes) +
     section('02','Merged changes',group('merged').map((r) => row(r)).join('')) +
     section('03','Waiting for you',group('pr_open','needs_human').map((r) => row(r)).join('')) +
-    section('04','Before and after',inventory(measurements) + extra) +
+    section('04','Before and after',inventory(measurements) + observations(samples) + extra) +
     section('05','Timeline',timeline(events)) +
     `<footer><a href="../${esc(runId)}.jsonl">Original run log ↗</a> · All times UTC</footer>`);
 }

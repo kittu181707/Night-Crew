@@ -1,4 +1,5 @@
 import { lockConflict } from '../policy/dependencies.js';
+import { assessDependencyImpact } from './impact.js';
 import { isDeepStrictEqual } from 'node:util';
 import { branchFor, type Pull } from '../adapters/github.js';
 import { WorkerFailure, strategies, type Attempt } from '../adapters/tirion.js';
@@ -65,6 +66,8 @@ export async function fix(ctx: Context, job: Job, action: string) {
   if (!Object.hasOwn(strategies, action)) return stop(r, 'AGENT_DEFERRED', 'needs_human');
   const strategy = strategies[action as keyof typeof strategies];
   const n = (r.attempts.length + 1) as Attempt;
+  // A failed refresh on a later attempt must not retain the previous proposal's impact.
+  delete r.impact;
   const attempt: Receipt['attempts'][number] = { n, strategy };
   r.attempts.push(attempt);
   try {
@@ -76,6 +79,7 @@ export async function fix(ctx: Context, job: Job, action: string) {
     if (r.item.class === 'dependency_bumps') {
       const lock = await git.file(r.base, 'package-lock.json');
       changes.push({ path: 'package-lock.json', before: lock, after: await docker.refresh(after, lock) });
+      r.impact = assessDependencyImpact(r.item.name, changes, policy.limits.max_diff_lines);
     }
     job.proposal = changes;
   } catch (error) {

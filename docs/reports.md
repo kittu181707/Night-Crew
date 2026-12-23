@@ -18,3 +18,9 @@ After installing dependencies with `npm ci --ignore-scripts`, run `npm run build
 - The public runner samples unresolved project issues and all direct entries in npm outdated before and after processing. The npm count includes packages whose latest release is outside the installed version range. The scout separately considers changes to the version wanted by the manifest. Counts may change independently of the crew.
 - Receipt log numbers refer to the original JSONL file. A restart shows adjacent events. A missing completion event leaves the duration unknown. Older records lack some of the current receipt fields.
 - These are short integration runs. None qualifies as six hours of unattended activity.
+
+## Proposed dependency impact and branch observations
+
+A refreshed proposal records the declared range, locked version and line count against the policy cap. Other lockfile entries exclude the root and direct target. Requirement changes are counted by section and name, with up to five safe example names. These figures describe proposed file changes. A refusal can have impact data even though nothing reached GitHub.
+
+During scheduled waits, the crew samples the current branch. The report reads observe.jsonl, counts partial samples, and links to the raw observations. SonarQube gate and new-issue counts come from a single analysis verified against the sampled revision before and after reading measures. Project totals are separate. Missing results stay unknown. Wall time includes pacing, monitoring and interruptions. Historical receipts without these fields still render.
