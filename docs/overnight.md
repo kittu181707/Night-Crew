@@ -6,7 +6,7 @@
 
 The ordinary [owner policy](../nightcrew.yml) stays at Level 0. Only the explicit launcher uses the frozen [Level 2 policy](../policies/overnight/nightcrew.yml). The policy permits at most 20 PRs and 12 merges on the named fork. Only eligible dependency patches and minor updates are enabled. [Source trials](supervised.md) did not clear review. The 80-line and four-file limits, independent verification, and gate checks remain in force.
 
-The window is **12:00–18:30 Asia/Kolkata** on December 23, 2026. The launcher accepts dispatch from noon through **12:30:00 IST** inclusive. A 17:00 start would leave only 90 minutes in this window and is rejected. Start preflight early enough for it to finish by the cutoff. No run is scheduled automatically.
+The window is **12:00–18:30 Asia/Kolkata** on December 23, 2026. The launcher accepts dispatch from noon through **12:30:00 IST** inclusive. A 17:00 start would leave only 90 minutes in this window and is rejected. Plan to finish the separate host and release checks by 11:40 IST. Start the wrapper around 11:45 IST with the noon timestamp below. It runs a fresh Docker preflight and waits until noon if ready early. Starting the command at 12:30 would miss dispatch. No run is scheduled automatically.
 
 `min_minutes_between_items` defaults to zero and accepts integers from 0 through 1440. The frozen value is 20 minutes between starts, including time spent working. Each pacing sleep records `waiting` with reason `ITEM_PACING`. The journal retains the last start across interruption. Active work can retry without a new interval. A 390-minute window has at most 20 starts, including refusals. Available findings, approvals and service latency can reduce the actual total. Idle time is reported separately.
 
