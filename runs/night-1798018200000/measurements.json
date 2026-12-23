@@ -1,0 +1,28 @@
+{
+  "runId": "night-1798018200000",
+  "before": {
+    "gate": {
+      "head": "b7a93a58316c9dcb70511ad036681fe4785ce540",
+      "status": "OK",
+      "newIssues": 0
+    },
+    "sha": "b7a93a58316c9dcb70511ad036681fe4785ce540",
+    "at": "2026-12-23T09:30:46.423Z",
+    "sonar": 202,
+    "outdated": 9
+  },
+  "after": {
+    "gate": {
+      "head": "e3a1391bd3a3093fa43a0808d8efb1bdf9e73d0b",
+      "status": "OK",
+      "newIssues": 0
+    },
+    "sha": "e3a1391bd3a3093fa43a0808d8efb1bdf9e73d0b",
+    "at": "2026-12-23T15:59:54.580Z",
+    "sonar": 202,
+    "outdated": 9
+  },
+  "notes": [
+    "0 findings remained unstarted at the end of the window."
+  ]
+}

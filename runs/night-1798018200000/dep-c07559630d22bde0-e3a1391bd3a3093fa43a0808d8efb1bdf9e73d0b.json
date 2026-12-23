@@ -1,0 +1,136 @@
+{
+  "item": {
+    "class": "dependency_bumps",
+    "name": "jsdom",
+    "current": "31.0.1",
+    "wanted": "31.3.0",
+    "id": "dep-c07559630d22bde0"
+  },
+  "policyHash": "f95b105f3bb4c48792847107c783bf700d9c89cc6efe7b28b04eaffdab0fb4af",
+  "base": "e3a1391bd3a3093fa43a0808d8efb1bdf9e73d0b",
+  "started": "2026-12-23T11:54:34.840Z",
+  "attempts": [
+    {
+      "n": 1,
+      "strategy": "Make the smallest direct edit.",
+      "worker": [
+        {
+          "call": 1,
+          "provider": "local",
+          "outcome": "completed"
+        }
+      ],
+      "result": "REFUSED_BY_TRIAGE"
+    }
+  ],
+  "decisions": [
+    {
+      "role": "scout",
+      "action": "dep-c07559630d22bde0",
+      "source": "model",
+      "at": "2026-12-23T11:54:34.846Z"
+    },
+    {
+      "role": "triage",
+      "action": "proceed",
+      "source": "model",
+      "at": "2026-12-23T11:54:35.690Z"
+    },
+    {
+      "role": "fixer",
+      "action": "minimal",
+      "source": "model",
+      "at": "2026-12-23T11:54:45.383Z"
+    },
+    {
+      "role": "verifier",
+      "action": "verify",
+      "source": "model",
+      "at": "2026-12-23T11:55:06.181Z"
+    },
+    {
+      "role": "reporter",
+      "action": "risk",
+      "source": "model",
+      "at": "2026-12-23T11:55:24.019Z"
+    }
+  ],
+  "author": {
+    "id": "fixer",
+    "role": "fixer"
+  },
+  "impact": {
+    "declared": {
+      "before": {
+        "status": "observed",
+        "value": {
+          "section": "devDependencies",
+          "requirement": "^31.0.1"
+        }
+      },
+      "after": {
+        "status": "observed",
+        "value": {
+          "section": "devDependencies",
+          "requirement": "^31.3.0"
+        }
+      }
+    },
+    "locked": {
+      "before": {
+        "status": "observed",
+        "value": "31.0.1"
+      },
+      "after": {
+        "status": "observed",
+        "value": "31.3.0"
+      }
+    },
+    "inputs": {
+      "manifestBefore": "observed",
+      "manifestAfter": "observed",
+      "lockBefore": "observed",
+      "lockAfter": "observed"
+    },
+    "lines": {
+      "status": "observed",
+      "value": {
+        "added": 91,
+        "removed": 69,
+        "total": 160
+      }
+    },
+    "lineCap": 80,
+    "packages": {
+      "status": "observed",
+      "value": {
+        "added": 1,
+        "removed": 0,
+        "changed": 7
+      }
+    },
+    "requirements": {
+      "status": "observed",
+      "value": {
+        "added": 1,
+        "removed": 0,
+        "changed": 8,
+        "sample": [
+          "bcp-47",
+          "bcp-47-match",
+          "character-entities",
+          "lru-cache",
+          "parse5"
+        ]
+      }
+    }
+  },
+  "verifier": {
+    "id": "verifier",
+    "role": "verifier"
+  },
+  "lockConflict": "DEPENDENCY_REQUIREMENTS_CHANGED",
+  "reason": "REFUSED_BY_TRIAGE",
+  "verdict": "refused",
+  "ended": "2026-12-23T11:55:24.048Z"
+}

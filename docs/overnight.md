@@ -1,6 +1,6 @@
 # Overnight readiness
 
-**No unattended run is recorded here.** The [preflight](../runs/preflight.json) is a read-only inspection. It records an earlier fork commit, its green SonarQube Cloud analysis, a fresh Docker build and test totals, eligible findings, configured model names and the installed Tirion version. It grants no merge approval. The earlier [baseline](../runs/baseline.json) preserves the original sample and the timing failure observed then.
+**Completed December 23.** [Results and evidence](shift.md) cover the unattended shift. This page preserves the original launch instructions. The window has closed. The [preflight](../runs/preflight.json) is a read-only inspection. It records an earlier fork commit, its green SonarQube Cloud analysis, a fresh Docker build and test totals, eligible findings, configured model names and the installed Tirion version. It grants no merge approval. The earlier [baseline](../runs/baseline.json) preserves the original sample and the timing failure observed then.
 
 ## Scope and freeze
 
@@ -16,7 +16,7 @@ The [post-drill check](../runs/preflight-after-drill.json) found nine outdated d
 
 The ordinary [owner policy](../nightcrew.yml) stays at Level 0. Only the explicit launcher uses the frozen [Level 2 policy](../policies/overnight/nightcrew.yml). The policy permits at most 20 PRs and 12 merges on the named fork. The crew can propose direct patch and minor upgrades and separately align development minimums. [Source trials](supervised.md) did not clear review. Following the [live recovery drill](supervised.md#december-23-live-recovery-drill), the owner policy allows 80 manifest lines and 160 lockfile lines separately. An existing direct package requirement can change only if the same locked installation satisfies both ranges. Changes to other packages, new requirements, unrelated metadata and major upgrades remain blocked.
 
-The December 23 window is **15:00–21:30 IST**. The launcher must finish preflight and dispatch between **15:00 and 15:30** to leave at least six hours. Start the wrapper early with the 15:00 timestamp below. It waits until the window opens. The earlier noon window elapsed without a run.
+The December 23 window was **15:00–21:30 IST**. The launcher must finish preflight and dispatch between **15:00 and 15:30** to leave at least six hours. Start the wrapper early with the 15:00 timestamp below. It waits until the window opens. The earlier noon window elapsed without a run.
 
 `min_minutes_between_items` defaults to zero and accepts integers from 0 through 1440. The frozen value is 20 minutes between starts, including time spent working. Each pacing sleep records `waiting` with reason `ITEM_PACING`. The journal retains the last start across interruption. Active work can retry without a new interval. A 390-minute window has at most 20 starts, including refusals. Available findings, approvals and service latency can reduce the actual total. Idle time is reported separately.
 

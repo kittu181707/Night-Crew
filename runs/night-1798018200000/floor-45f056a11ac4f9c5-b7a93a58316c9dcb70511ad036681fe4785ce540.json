@@ -1,0 +1,167 @@
+{
+  "item": {
+    "id": "floor-45f056a11ac4f9c5",
+    "class": "dependency_bumps",
+    "kind": "dev_floor",
+    "name": "@rollup/plugin-json",
+    "current": "6.0.1",
+    "wanted": "6.2.0"
+  },
+  "policyHash": "f95b105f3bb4c48792847107c783bf700d9c89cc6efe7b28b04eaffdab0fb4af",
+  "base": "b7a93a58316c9dcb70511ad036681fe4785ce540",
+  "started": "2026-12-23T09:31:25.157Z",
+  "attempts": [
+    {
+      "n": 1,
+      "strategy": "Make the smallest direct edit.",
+      "worker": [
+        {
+          "call": 1,
+          "provider": "local",
+          "outcome": "completed"
+        }
+      ],
+      "result": "pass"
+    }
+  ],
+  "decisions": [
+    {
+      "role": "scout",
+      "action": "floor-45f056a11ac4f9c5",
+      "source": "model",
+      "at": "2026-12-23T09:31:25.160Z"
+    },
+    {
+      "role": "triage",
+      "action": "proceed",
+      "source": "model",
+      "at": "2026-12-23T09:31:26.290Z"
+    },
+    {
+      "role": "fixer",
+      "action": "minimal",
+      "source": "model",
+      "at": "2026-12-23T09:31:54.841Z"
+    },
+    {
+      "role": "verifier",
+      "action": "verify",
+      "source": "model",
+      "at": "2026-12-23T09:32:14.805Z"
+    },
+    {
+      "role": "merger",
+      "action": "merge",
+      "source": "model",
+      "at": "2026-12-23T09:34:24.804Z"
+    },
+    {
+      "role": "reporter",
+      "action": "validation",
+      "source": "model",
+      "at": "2026-12-23T09:35:24.154Z"
+    }
+  ],
+  "author": {
+    "id": "fixer",
+    "role": "fixer"
+  },
+  "impact": {
+    "declared": {
+      "before": {
+        "status": "observed",
+        "value": {
+          "section": "devDependencies",
+          "requirement": "^6.0.1"
+        }
+      },
+      "after": {
+        "status": "observed",
+        "value": {
+          "section": "devDependencies",
+          "requirement": "^6.2.0"
+        }
+      }
+    },
+    "locked": {
+      "before": {
+        "status": "observed",
+        "value": "6.2.0"
+      },
+      "after": {
+        "status": "observed",
+        "value": "6.2.0"
+      }
+    },
+    "inputs": {
+      "manifestBefore": "observed",
+      "manifestAfter": "observed",
+      "lockBefore": "observed",
+      "lockAfter": "observed"
+    },
+    "lines": {
+      "status": "observed",
+      "value": {
+        "added": 2,
+        "removed": 2,
+        "total": 4
+      }
+    },
+    "lineCap": 80,
+    "packages": {
+      "status": "observed",
+      "value": {
+        "added": 0,
+        "removed": 0,
+        "changed": 0
+      }
+    },
+    "requirements": {
+      "status": "observed",
+      "value": {
+        "added": 0,
+        "removed": 0,
+        "changed": 0,
+        "sample": []
+      }
+    }
+  },
+  "verifier": {
+    "id": "verifier",
+    "role": "verifier"
+  },
+  "head": "85db6e473be94bf4a1d98eb213a4cbc8ed9bf53e",
+  "diff": {
+    "files": 2,
+    "lines": 4
+  },
+  "tests": {
+    "before": {
+      "total": 1844,
+      "skipped": 3,
+      "failed": 0,
+      "assertions": 159
+    },
+    "after": {
+      "total": 1844,
+      "skipped": 3,
+      "failed": 0,
+      "assertions": 159
+    }
+  },
+  "pr": 5,
+  "url": "https://github.com/kittu181707/night-crew-highlightjs/pull/5",
+  "gate": {
+    "head": "85db6e473be94bf4a1d98eb213a4cbc8ed9bf53e",
+    "status": "OK",
+    "newIssues": 0
+  },
+  "verdict": "merged",
+  "merged": "9658521f02a9774e0ae49c5a0b0b439e2c057e02",
+  "postMerge": {
+    "head": "9658521f02a9774e0ae49c5a0b0b439e2c057e02",
+    "status": "OK",
+    "newIssues": 0
+  },
+  "ended": "2026-12-23T09:35:24.165Z"
+}

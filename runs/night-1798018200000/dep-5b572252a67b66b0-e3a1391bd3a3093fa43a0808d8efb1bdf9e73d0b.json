@@ -1,0 +1,130 @@
+{
+  "item": {
+    "class": "dependency_bumps",
+    "name": "rollup",
+    "current": "4.70.0",
+    "wanted": "4.71.1",
+    "id": "dep-5b572252a67b66b0"
+  },
+  "policyHash": "f95b105f3bb4c48792847107c783bf700d9c89cc6efe7b28b04eaffdab0fb4af",
+  "base": "e3a1391bd3a3093fa43a0808d8efb1bdf9e73d0b",
+  "started": "2026-12-23T12:15:03.872Z",
+  "attempts": [
+    {
+      "n": 1,
+      "strategy": "Make the smallest direct edit.",
+      "worker": [
+        {
+          "call": 1,
+          "provider": "local",
+          "outcome": "completed"
+        }
+      ],
+      "result": "DIFF_TOO_LARGE"
+    }
+  ],
+  "decisions": [
+    {
+      "role": "scout",
+      "action": "dep-5b572252a67b66b0",
+      "source": "model",
+      "at": "2026-12-23T12:15:03.880Z"
+    },
+    {
+      "role": "triage",
+      "action": "proceed",
+      "source": "model",
+      "at": "2026-12-23T12:15:07.032Z"
+    },
+    {
+      "role": "fixer",
+      "action": "minimal",
+      "source": "model",
+      "at": "2026-12-23T12:15:13.257Z"
+    },
+    {
+      "role": "verifier",
+      "action": "verify",
+      "source": "model",
+      "at": "2026-12-23T12:15:32.741Z"
+    },
+    {
+      "role": "reporter",
+      "action": "risk",
+      "source": "model",
+      "at": "2026-12-23T12:15:33.872Z"
+    }
+  ],
+  "author": {
+    "id": "fixer",
+    "role": "fixer"
+  },
+  "impact": {
+    "declared": {
+      "before": {
+        "status": "observed",
+        "value": {
+          "section": "devDependencies",
+          "requirement": "^4.0.2"
+        }
+      },
+      "after": {
+        "status": "observed",
+        "value": {
+          "section": "devDependencies",
+          "requirement": "^4.71.1"
+        }
+      }
+    },
+    "locked": {
+      "before": {
+        "status": "observed",
+        "value": "4.70.0"
+      },
+      "after": {
+        "status": "observed",
+        "value": "4.71.1"
+      }
+    },
+    "inputs": {
+      "manifestBefore": "observed",
+      "manifestAfter": "observed",
+      "lockBefore": "observed",
+      "lockAfter": "observed"
+    },
+    "lines": {
+      "status": "limit"
+    },
+    "lineCap": 80,
+    "packages": {
+      "status": "observed",
+      "value": {
+        "added": 0,
+        "removed": 0,
+        "changed": 26
+      }
+    },
+    "requirements": {
+      "status": "observed",
+      "value": {
+        "added": 0,
+        "removed": 0,
+        "changed": 26,
+        "sample": [
+          "@rollup/rollup-android-arm-eabi",
+          "@rollup/rollup-android-arm64",
+          "@rollup/rollup-android-x64",
+          "@rollup/rollup-darwin-arm64",
+          "@rollup/rollup-darwin-x64"
+        ]
+      }
+    }
+  },
+  "verifier": {
+    "id": "verifier",
+    "role": "verifier"
+  },
+  "reason": "DIFF_TOO_LARGE",
+  "verdict": "refused",
+  "ended": "2026-12-23T12:15:33.895Z"
+}

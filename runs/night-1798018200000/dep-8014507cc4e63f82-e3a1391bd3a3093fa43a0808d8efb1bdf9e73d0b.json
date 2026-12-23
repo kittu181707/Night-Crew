@@ -1,0 +1,36 @@
+{
+  "item": {
+    "class": "dependency_bumps",
+    "name": "typescript",
+    "current": "5.7.2",
+    "wanted": "5.9.3",
+    "id": "dep-8014507cc4e63f82"
+  },
+  "policyHash": "f95b105f3bb4c48792847107c783bf700d9c89cc6efe7b28b04eaffdab0fb4af",
+  "base": "e3a1391bd3a3093fa43a0808d8efb1bdf9e73d0b",
+  "started": "2026-12-23T12:35:28.847Z",
+  "attempts": [],
+  "decisions": [
+    {
+      "role": "scout",
+      "action": "dep-8014507cc4e63f82",
+      "source": "constraint",
+      "at": "2026-12-23T12:35:28.867Z"
+    },
+    {
+      "role": "triage",
+      "action": "proceed",
+      "source": "model",
+      "at": "2026-12-23T12:35:30.834Z"
+    },
+    {
+      "role": "reporter",
+      "action": "risk",
+      "source": "model",
+      "at": "2026-12-23T12:35:32.774Z"
+    }
+  ],
+  "reason": "DUPLICATE_WORK",
+  "verdict": "refused",
+  "ended": "2026-12-23T12:35:32.785Z"
+}

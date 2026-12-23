@@ -1,0 +1,19 @@
+{
+  "item": {
+    "class": "dependency_bumps",
+    "name": "@typescript-eslint/parser",
+    "current": "8.74.0",
+    "wanted": "8.77.0",
+    "id": "dep-a908697cbf4a3ced"
+  },
+  "base": "e3a1391bd3a3093fa43a0808d8efb1bdf9e73d0b",
+  "policyHash": "49b516f89de284ed9a7f12572cd2924ec8529a57054eea54f884af3b60efdd4b",
+  "started": "2026-12-23T16:31:27.545Z",
+  "attempts": [],
+  "verifier": {
+    "id": "local-policy-verifier",
+    "role": "verifier"
+  },
+  "verdict": "read_only",
+  "ended": "2026-12-23T16:31:30.757Z"
+}

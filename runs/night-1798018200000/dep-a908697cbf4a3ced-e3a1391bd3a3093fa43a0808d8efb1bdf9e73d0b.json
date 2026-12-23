@@ -1,0 +1,134 @@
+{
+  "item": {
+    "class": "dependency_bumps",
+    "name": "@typescript-eslint/parser",
+    "current": "8.74.0",
+    "wanted": "8.77.0",
+    "id": "dep-a908697cbf4a3ced"
+  },
+  "policyHash": "f95b105f3bb4c48792847107c783bf700d9c89cc6efe7b28b04eaffdab0fb4af",
+  "base": "e3a1391bd3a3093fa43a0808d8efb1bdf9e73d0b",
+  "started": "2026-12-23T11:13:39.293Z",
+  "attempts": [
+    {
+      "n": 1,
+      "strategy": "Make the smallest direct edit.",
+      "worker": [
+        {
+          "call": 1,
+          "provider": "local",
+          "outcome": "completed"
+        }
+      ],
+      "result": "DIFF_TOO_LARGE"
+    }
+  ],
+  "decisions": [
+    {
+      "role": "scout",
+      "action": "dep-a908697cbf4a3ced",
+      "source": "model",
+      "at": "2026-12-23T11:13:39.314Z"
+    },
+    {
+      "role": "triage",
+      "action": "proceed",
+      "source": "model",
+      "at": "2026-12-23T11:13:40.559Z"
+    },
+    {
+      "role": "fixer",
+      "action": "minimal",
+      "source": "model",
+      "at": "2026-12-23T11:13:45.730Z"
+    },
+    {
+      "role": "verifier",
+      "action": "verify",
+      "source": "model",
+      "at": "2026-12-23T11:14:07.798Z"
+    },
+    {
+      "role": "reporter",
+      "action": "risk",
+      "source": "model",
+      "at": "2026-12-23T11:14:08.740Z"
+    }
+  ],
+  "author": {
+    "id": "fixer",
+    "role": "fixer"
+  },
+  "impact": {
+    "declared": {
+      "before": {
+        "status": "observed",
+        "value": {
+          "section": "devDependencies",
+          "requirement": "^8.74.0"
+        }
+      },
+      "after": {
+        "status": "observed",
+        "value": {
+          "section": "devDependencies",
+          "requirement": "^8.77.0"
+        }
+      }
+    },
+    "locked": {
+      "before": {
+        "status": "observed",
+        "value": "8.74.0"
+      },
+      "after": {
+        "status": "observed",
+        "value": "8.77.0"
+      }
+    },
+    "inputs": {
+      "manifestBefore": "observed",
+      "manifestAfter": "observed",
+      "lockBefore": "observed",
+      "lockAfter": "observed"
+    },
+    "lines": {
+      "status": "observed",
+      "value": {
+        "added": 296,
+        "removed": 22,
+        "total": 318
+      }
+    },
+    "lineCap": 80,
+    "packages": {
+      "status": "observed",
+      "value": {
+        "added": 10,
+        "removed": 0,
+        "changed": 1
+      }
+    },
+    "requirements": {
+      "status": "observed",
+      "value": {
+        "added": 0,
+        "removed": 0,
+        "changed": 4,
+        "sample": [
+          "@typescript-eslint/scope-manager",
+          "@typescript-eslint/types",
+          "@typescript-eslint/typescript-estree",
+          "@typescript-eslint/visitor-keys"
+        ]
+      }
+    }
+  },
+  "verifier": {
+    "id": "verifier",
+    "role": "verifier"
+  },
+  "reason": "DIFF_TOO_LARGE",
+  "verdict": "refused",
+  "ended": "2026-12-23T11:14:08.753Z"
+}

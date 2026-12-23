@@ -1,12 +1,20 @@
 # Night Crew
 
-The dependency PR is green. Did the fix pass the original tests, or did the agent quietly remove one?
+Would you let an agent merge a dependency change while you sleep? Night Crew gives a maintainer a way to set limits in advance and see exactly why each change passed or stopped.
 
-**Nothing merges without a receipt.**
+## December 23 · 6 hours 30 minutes on a real fork
 
-Night Crew is an overnight maintenance crew for GitHub repositories. Each proposed change comes with a receipt you can open in the morning to see what changed, which tests ran and why the crew accepted or refused it.
+**10 decisions on maintenance items · 3 autonomous merges · 7 refusals · 0 failed items**
 
-The [live preflight](runs/preflight-dev-minimums.json) found eight eligible development tools and no safe package upgrades. The [owner policy](docs/overnight.md#development-minimums) allows up to three PRs to raise declared minimums to versions already in the lockfile. Installed versions stay unchanged. Each PR still needs independent verification before it can merge.
+[Read the shift handover](docs/shift.md) · [Inspect the timestamped log](runs/night-1798018200000.jsonl) · [Reproduce the restart](#pull-the-plug) · [Check SonarQube Cloud](https://sonarcloud.io/summary/overall?id=kittu181707_Night-Crew)
+
+[![Morning Report showing ten items, three merges and the first refusal for human review](docs/morning-report.png)](docs/shift.md)
+
+Open `runs/night-1798018200000/index.html` from a clone or the [extracted project ZIP](https://github.com/kittu181707/Night-Crew/archive/refs/heads/main.zip) for the interactive offline report. No installation or account required.
+
+Six Omega agents handled the shift. **Scout** selected live candidates. **Triage** screened them against the owner's limits. **Fixer** handed edits to Tirion. **Verifier** checked the diff and reran the original build and tests. **Merger** required SonarQube approval for the exact PR head. **Reporter** wrote receipts and a morning handover.
+
+On [PR #5](https://github.com/kittu181707/night-crew-highlightjs/pull/5/files), Tirion raised the declared minimum for a build tool to the version the project already tested. A deterministic helper synchronized the root lockfile declaration. All installed versions stayed unchanged. On [Rollup](runs/night-1798018200000/dep-5b572252a67b66b0-e3a1391bd3a3093fa43a0808d8efb1bdf9e73d0b.json), the proposed diff exceeded policy. The crew left that decision to a maintainer.
 
 ## Evidence you can inspect
 
@@ -17,7 +25,7 @@ The [live preflight](runs/preflight-dev-minimums.json) found eight eligible deve
 | When does it say no? | [Seven autonomous refusals](runs/trial-merge-dec23/index.html) show the limits on diff size and changes to other dependency requirements. |
 | Can a green PR still need review? | [PR #4](https://github.com/kittu181707/night-crew-highlightjs/pull/4) changed one exported binding. SonarQube reported zero new issues but did not return the original finding as fixed. The [crew left it open](docs/supervised.md#review-only-sonar-fix). A separate [local SonarQube replay](runs/replay-4f91d35a-0e0d-48e8-a4bb-0d86638116c1.json) tracked the same local S6861 issue from OPEN to FIXED on the two PR revisions. [Reproduction steps](docs/supervised.md#repeat-the-local-issue-check). |
 | What survives a restart? | [The supervisor killed the worker](runs/trial-publish-drill/drill.jsonl) after GitHub accepted the branch and before a PR existed. [The trace](runs/trial-publish-drill/trace.jsonl) records exactly one publication, one PR, one squash and a green gate on the resulting commit. |
-| Did it run unattended? | The six-hour run is pending. The [launch checklist](docs/overnight.md) separates host readiness, repository checks and the scheduled window. |
+| Did it run unattended? | [179 events](runs/night-1798018200000.jsonl) span 09:30:30 to 16:00:38 UTC. The last item finished at 12:35:32 UTC. [Read-only monitoring](runs/night-1798018200000/observe.jsonl) continued to the end of the window. |
 
 The [six Omega agents](docs/crew.md) choose actions using live evidence. [Policy checks](docs/policy.md) constrain every write. The [Morning Report](docs/reports.md) opens offline and links decisions to the underlying receipts.
 
@@ -43,7 +51,7 @@ After setup, run the following command with Docker running.
 npm run plug-test
 ```
 
-This read-only drill kills a separate process during verification, restarts the same job and checks that another restart changes no receipt or log. It needs at least one live finding. You can supply a repository with `npm run plug-test -- owner/repo`. The [rollback drill](docs/rollback.md) uses an isolated repository. Reverting a red gate on the public fork remains unproven.
+The [recorded Level 0 drill](runs/plug-7b14e0965f2c8fb1.jsonl#L5-L9) shows verification resume on the same item. This read-only drill kills a separate process during verification, restarts the same job and checks that another restart changes no receipt or log. It needs at least one live finding. You can supply a repository with `npm run plug-test -- owner/repo`. The [rollback drill](docs/rollback.md) uses an isolated repository. Reverting a red gate on the public fork remains unproven.
 
 This local preview uses deterministic checks. To exercise the [six model-backed Omega roles](docs/crew.md), use `runMaintenance`. The preview can also list Sonar findings if `SONAR_REPO` matches the requested repo and `SONAR_PROJECT_KEY` and `SONAR_TOKEN` are set in the environment or a local `.env`. The preview authorizes no Sonar fixes.
 

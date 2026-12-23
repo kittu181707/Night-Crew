@@ -1,11 +1,13 @@
-# Tool feedback from building Night Crew
+# Tool feedback from Night Crew
 
 ## Tirion
 
-The headless interface let the Fixer request a change in a temporary workspace without exposing a GitHub credential. The verifier could then check the exact diff independently. The most useful diagnostic would be a structured distinction between a provider usage limit, an authentication problem and a transient connection failure. A generic unsuccessful exit left us unable to tell when to wait. A reset time and a safe profile identifier in the result would help.
+We used Tirion to build Night Crew and to edit dependencies in isolated workspaces during a [6½-hour shift](shift.md). All nine runtime worker calls completed. Keeping GitHub credentials outside the editor let us verify each proposed diff before publication. Three changes passed and merged.
+
+During development, some failed exits gave too little detail to tell a provider usage limit from an authentication error or a transient connection failure. We had to check the active profile and send a small probe before launch. A structured error category, retry time and non-secret profile identifier would help us pause safely and explain a failure without recording raw model output.
 
 ## Omega
 
-Saving the workflow made it possible to interrupt verification and resume it. The at-least-once tool warning mattered because a crash can happen after GitHub accepts a write and before the local receipt records it. We had to compare the saved branch, PR and commit against GitHub before repeating a write. A worked example of recovering a lost response would help new users.
+The strongest moment was [killing the worker after the branch was published](../runs/trial-publish-drill/drill.jsonl). Omega resumed at verification. The crew found the branch on GitHub and finished with one PR and one merge. The at-least-once warning was valuable. It also meant we needed our own reconciliation for writes that might have succeeded just before the process died. A worked example of a lost response, with a durable operation ID and a lookup before retry, would help new teams.
 
-The [December 23 trace](../runs/trial-merge-dec23/trace.jsonl) includes Gemini calls that failed around our 25-second timeout. An [earlier run](../runs/trial-merge-recovery/trace.jsonl) captured an HTTP 503. Those are observations about the provider route. They don't establish that a quota was exhausted. A standard way to attach the provider, elapsed time and retry decision to the checkpoint would make these failures easier to explain.
+During the [unattended shift](../runs/night-1798018200000/provider-usage.jsonl), two Gemini network failures were each followed by a successful Groq response. During prior trials we saw [calls near our 25-second timeout](../runs/trial-merge-dec23/trace.jsonl) and [HTTP 503](../runs/trial-merge-recovery/trace.jsonl). These provider errors do not establish quota exhaustion. A common checkpoint field for provider, elapsed time and fallback reason would make the next morning's investigation easier.
