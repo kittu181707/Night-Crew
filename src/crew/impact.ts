@@ -32,12 +32,13 @@ function parse(text: string | null | undefined): ImpactEvidence<ObjectData> {
   const stack: (Set<string> | null)[] = [];
   let tokens = 0;
   try {
-    for (let i = 0; i < text.length; i++) {
+    let i = 0;
+    while (i < text.length) {
       const char = text[i];
       if (char === '"') {
         const start = i++;
-        for (; i < text.length && text[i] !== '"'; i++) {
-          if (text[i] === '\\') i++;
+        while (i < text.length && text[i] !== '"') {
+          i += text[i] === '\\' ? 2 : 1;
         }
         if (i >= text.length) return invalid;
         let next = i + 1;
@@ -56,6 +57,7 @@ function parse(text: string | null | undefined): ImpactEvidence<ObjectData> {
       } else if (char === '}' || char === ']') {
         stack.pop();
       } else if (char === ',' || char === ':') tokens++;
+      i++;
       if (tokens > 100000) return limit;
     }
     const data: unknown = JSON.parse(text);
@@ -181,7 +183,7 @@ export function assessDependencyImpact(name: string, changes: readonly FileChang
     const [a, b] = requirementPair.value;
     const changedKeys = [...new Set([...Object.keys(a), ...Object.keys(b)])]
       .filter(key => !Object.hasOwn(a, key) || !Object.hasOwn(b, key) || a[key] !== b[key]);
-    const sample = [...new Set(changedKeys.map(key => key.slice(key.indexOf(':') + 1)).filter(safeName))].sort().slice(0, 5);
+    const sample = [...new Set(changedKeys.map(key => key.slice(key.indexOf(':') + 1)).filter(safeName))].sort((left, right) => left.localeCompare(right, 'en')).slice(0, 5);
     requirementChanges = observed({ ...counts(a, b), sample });
   }
   return {

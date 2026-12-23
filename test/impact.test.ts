@@ -257,3 +257,12 @@ test('a failed refresh produces no invented impact and dry-run/non-dependency re
   const sonar = fixture(t);
   assert.equal((await runCrew(sonar.options))[0]?.impact, undefined);
 });
+
+test('escaped quotes and backslashes preserve object boundaries and decoded duplicates fail closed', () => {
+  const changes = dependencyChanges();
+  const original = changes[0]!;
+  const before = JSON.stringify({ ...JSON.parse(original.before!), description: 'quoted " } \\\\ "' });
+  assert.equal(assess([{ ...original, before }, changes[1]!]).inputs.manifestBefore, 'observed');
+  const duplicate = '{"key\\"":1,"key\\u0022":2}';
+  assert.equal(assess([{ ...original, before: duplicate }, changes[1]!]).inputs.manifestBefore, 'invalid');
+});
