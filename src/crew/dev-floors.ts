@@ -74,12 +74,12 @@ export function previewFloorManifest(source: string, item: WorkItem): string {
 }
 
 export function previewFloor(lock: LockedPolicy, item: WorkItem, manifest: string, packageLock: string,
-  usage = { prs: 0, merges: 0 }): FileChange[] | undefined {
+  usage?: { prs: number; merges: number }): FileChange[] | undefined {
   const changes = [
     { path: 'package.json', before: manifest, after: previewFloorManifest(manifest, item) },
     { path: 'package-lock.json', before: packageLock, after: alignLockFloor(item, packageLock) },
   ];
-  return verifyChange(lock.policy, item, changes, { action: 'pr', usage }).ok ? changes : undefined;
+  return verifyChange(lock.policy, item, changes, { action: 'pr', usage: usage ?? { prs: 0, merges: 0 } }).ok ? changes : undefined;
 }
 
 export function auditNames(items: readonly WorkItem[]) {

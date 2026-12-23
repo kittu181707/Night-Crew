@@ -110,3 +110,17 @@ For 24 sessions the last column links to a matching passage in a1d582f. The comp
 | 23 00:41 | f1bb9273 | chatgpt | completed | 8 | `src/crew/contracts.ts`, `src/crew/decisions.ts`, `src/crew/impact.ts`, `src/crew/steps.ts`, `src/receipts/view.ts`, `test/impact.test.ts` | [47 lines](https://github.com/kittu181707/Night-Crew/blob/a1d582f/src/crew/impact.ts#L139-L185) |
 | 23 00:47 | c6791f2e | chatgpt | completed | 3 | `src/adapters/gh.ts`, `src/adapters/github.ts`, `src/crew/contracts.ts`, `src/crew/steps.ts`, `test/adapters-http.test.ts`, `test/crew.test.ts`, `test/gh.test.ts` | [13 lines](https://github.com/kittu181707/Night-Crew/blob/a1d582f/src/adapters/github.ts#L96-L108) |
 | 23 00:47 | e96263c7 | chatgpt | completed | 7 | `src/crew/contracts.ts`, `src/crew/run.ts`, `src/crew/steps.ts`, `test/promotion.test.ts` | [16 lines](https://github.com/kittu181707/Night-Crew/blob/a1d582f/src/crew/steps.ts#L108-L123) |
+
+## December 23 afternoon release
+
+Tirion's session list showed nine completed sessions across the five checkouts for [development minimums](https://github.com/kittu181707/Night-Crew/commit/ab01ff21c1533165fa1f6ffdbc0966df0c1e667c) and the follow-up Sonar cleanup. The groups below identify the scope of each checkout. Session counts include revisions of earlier edits.
+
+| Session prefixes | Work |
+| --- | --- |
+| 045072cf, e99a9f5a, 0f150dae | Policy loader, allowed range changes, unchanged installation checks and policy tests |
+| a84e0a8d, 56a2b9c0 | Scout inventory, preflight, Tirion prompt, publication reservations and Level 2 checks |
+| 2483fd4d, 3b7a0bc1 | Receipts, report language and rendering tests |
+| 608f544c | Workflow regression tests |
+| 992d25d9 | Cleared S7737 in the preview helper |
+
+Codex combined the test edits, applied the owner's limits and schedule, ran checks, documented the results and published the release.
