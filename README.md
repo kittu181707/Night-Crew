@@ -2,6 +2,8 @@
 
 Would you let an agent merge a dependency change while you sleep? Night Crew gives a maintainer a way to set limits in advance and see exactly why each change passed or stopped.
 
+**[Watch the Night Crew demo (5:33)](https://youtu.be/t2nEGRIdhig)** · [Pull the plug at 2:41](https://youtu.be/t2nEGRIdhig?t=161) · [GitHub recovery at 3:19](https://youtu.be/t2nEGRIdhig?t=199)
+
 ## December 23 · 6 hours 30 minutes on a real fork
 
 **10 decisions on maintenance items · 3 autonomous merges · 7 refusals · 0 failed items**
