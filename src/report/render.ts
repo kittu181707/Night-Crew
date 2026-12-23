@@ -3,6 +3,7 @@ import type { RunEvent } from '../state/run-log.js';
 import { decision, impactEvidence, key, lines, name, retryEvidence, workerEvidence } from '../receipts/view.js';
 import { esc, page, section } from './page.js';
 import { summarize } from './summary.js';
+import { handover, handoverSection } from './handover.js';
 
 export interface Measurements { before: Measurement; after: Measurement; notes?: string[] | undefined }
 
@@ -79,6 +80,7 @@ export function render(runId: string, receipts: Receipt[], events: RunEvent[], m
   return page('Morning Report', runId, meta,
     (review ? `<article>${review}</article>` : '') +
     `<div class="stats">${totals}</div>${s.unfinished ? '<p>Unfinished items · ' + s.unfinished + '</p>' : ''}` +
+    (samples.length ? handoverSection(handover(receipts, events, samples)) : '') +
     section('01','What went wrong',interrupted + trouble + retries + pending + resumes) +
     section('02','Merged changes',group('merged').map((r) => row(r)).join('')) +
     section('03','Waiting for you',group('pr_open','needs_human').map((r) => row(r)).join('')) +

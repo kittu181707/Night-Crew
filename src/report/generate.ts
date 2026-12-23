@@ -2,21 +2,25 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFile
 import { join } from 'node:path';
 import { z } from 'zod';
 import type { Receipt } from '../crew/contracts.js';
-import { parseRunLog } from '../state/run-log.js';
+import { parseRunLog, REASONS } from '../state/run-log.js';
 import { key, receiptPage } from '../receipts/view.js';
 import { stylesheet } from './page.js';
 import { render } from './render.js';
 
 const sha = z.string().regex(/^[a-f0-9]{40}$/);
 const count = z.number().int().nonnegative();
+const gate = z.object({ head: sha, status: z.enum(['OK','ERROR','NONE']), newIssues: count.nullable() });
 const measurement = z.object({ sha, at: z.iso.datetime(), sonar: count.nullable(), outdated: count.nullable(),
-  gate: z.object({ head: sha, status: z.enum(['OK','ERROR','NONE']), newIssues: count.nullable() }).nullable().optional(),
+  gate: gate.nullable().optional(),
 }).refine(m => !m.gate || m.gate.head === m.sha, 'Observation revision mismatch');
 const outcome = z.object({
   item: z.object({ id: z.string().regex(/^[a-z][a-z0-9.-]{0,47}$/i) }),
   base: sha, policyHash: z.string().regex(/^[a-f0-9]{64}$/),
   started: z.iso.datetime(), ended: z.iso.datetime().optional(), attempts: z.array(z.object({ n: count })),
-  verdict: z.enum(['pr_open','needs_human','refused','failed','reverted','merged','read_only']),
+  verdict: z.enum(['pr_open','needs_human','refused','failed','reverted','merged','read_only']).optional(),
+  reason: z.enum(REASONS).optional(),
+  lockConflict: z.enum(['DEPENDENCY_REQUIREMENTS_CHANGED','OTHER_PACKAGES_CHANGED','PACKAGE_METADATA_CHANGED','INVALID_LOCK_ENTRY']).optional(),
+  head: sha.optional(), merged: sha.optional(), gate: gate.optional(), postMerge: gate.optional(),
 });
 
 function save(path: string, html: string) {

@@ -104,3 +104,30 @@ test('overnight journal shows actual observations and rejects stale or damaged e
   writeFileSync(journal, raw + '\n{');
   assert.throws(() => generate(dir, run), SyntaxError);
 });
+
+test('observed reports accept unfinished receipts but reject unvalidated handover evidence', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'handover-validation-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const run = 'inventory-check';
+  const root = join(dir, run);
+  cpSync(join('runs', run), root, { recursive: true });
+  cpSync(join('runs', run + '.jsonl'), root + '.jsonl');
+  const sha = 'a'.repeat(40);
+  writeFileSync(join(root, 'observe.jsonl'), JSON.stringify({ sha, at: '2026-01-01T00:00:00Z', sonar: null, outdated: null }));
+  const file = join(root, readdirSync(root).find(f => f.startsWith('dep-') && f.endsWith('.json'))!);
+  const data = JSON.parse(read(file)) as Record<string, unknown>;
+  delete data.ended;
+  delete data.verdict;
+  writeFileSync(file, JSON.stringify(data));
+  const html = read(generate(dir, run));
+  assert.match(html, /Morning handover/);
+  assert.match(html, /incomplete/);
+  for (const invalid of [
+    { reason: '<script>' }, { lockConflict: 'NOT_A_CONFLICT' },
+    { gate: { head: sha, status: 'OK', newIssues: -1 } },
+    { postMerge: { head: '../escape', status: 'OK', newIssues: 0 } },
+  ]) {
+    writeFileSync(file, JSON.stringify({ ...data, ...invalid }));
+    assert.throws(() => generate(dir, run));
+  }
+});
