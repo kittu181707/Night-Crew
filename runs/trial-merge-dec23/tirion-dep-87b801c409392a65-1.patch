@@ -1,0 +1,15 @@
+Index: package.json
+===================================================================
+--- package.json
++++ package.json
+@@ -85,9 +85,9 @@
+     "eslint-config-standard": "^17.1.0",
+     "eslint-plugin-import": "^2.28.1",
+     "eslint-plugin-node": "^11.1.0",
+     "eslint-plugin-promise": "^6.1.1",
+-    "glob": "^15.0.2",
++    "glob": "^15.0.10",
+     "handlebars": "^4.7.8",
+     "http-server": "^14.1.1",
+     "jsdom": "^31.0.1",
+     "lodash": "^4.17.20",

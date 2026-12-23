@@ -86,3 +86,7 @@ The supervised driver accepts recover-dependencies with a fresh trial ID and mat
 ### Direct dependency parser correction
 
 [trial-manifest-scope](../runs/trial-manifest-scope) — supervised trial, not qualifying unattended evidence. The earlier line matcher counted both the direct glob declaration and Mocha's nested override. After the recovery trial stopped, the adapter was changed to locate a unique direct dependency by its parsed source range. It rejects duplicate keys and conflicting direct sections. A separate isolated [Tirion patch](../runs/trial-manifest-scope/proposal.patch) changed only the direct version from ^15.0.2 to ^15.0.9. The probe took 5,930 ms. It did not validate lockfile eligibility or run the merge workflow. The recovery trial used the earlier parser and its receipts remain unchanged.
+
+### December 23 dependency recovery
+
+[trial-merge-dec23](../runs/trial-merge-dec23/index.html) — supervised trial, not qualifying unattended evidence. The [trace](../runs/trial-merge-dec23/trace.jsonl) records the clean baseline at bf225cfc, the two existing PRs excluded by discovery and seven eligible choices. All seven produced Tirion patches. The two Rollup plugins and glob changed dependency requirements. Rollup, the TypeScript ESLint parser and plugin, and jsdom exceeded the diff limit. The corrected parser handled glob successfully. All seven proposals were refused before publication. This trial exercised neither the fresh-clone suites nor a public merge.
