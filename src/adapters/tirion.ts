@@ -84,9 +84,12 @@ function proposal(item: WorkItem, source: string) {
   const [start, end] = node.range;
   const spec = /^([~^]?)(\d+\.\d+\.\d+)$/.exec(node.value);
   if (!spec || node.value !== manifest[section][item.name] || source.slice(start,end) !== JSON.stringify(node.value)) throw new Error();
+  if (item.kind === 'dev_floor' && (section !== 'devDependencies' || spec[2] !== item.current
+    || Object.hasOwn(manifest.peerDependencies ?? {}, item.name))) throw new Error();
   const wanted = (spec[1] ?? '') + item.wanted;
   const input = JSON.stringify({ [item.name]: node.value }, null, 2) + '\n';
-  return { file: 'package.json', input, task: 'Set the version of ' + item.name + ' to exactly "' + wanted + '".',
+  return { file: 'package.json', input, task: 'Set the version of ' + item.name + ' to exactly "' + wanted + '".' +
+    (item.kind === 'dev_floor' ? ' This tightens a devDependency minimum to its already tested, installed stable compatible lock version. Do not upgrade npm, change installed package versions or artifacts, install, or refresh the lock. Return only this one declaration.' : ''),
     accept(text: string) {
       const response = JSON.parse(text);
       if (JSON.stringify(response) !== JSON.stringify({ [item.name]: wanted })) throw new Error();

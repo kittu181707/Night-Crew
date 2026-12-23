@@ -7,6 +7,7 @@ import { openRunLog, type RunLog, type RunEventInput } from '../state/run-log.js
 import { merge } from './merge.js';
 import { orchestrate, type Role } from './omega.js';
 import { turn } from './decisions.js';
+import { floorAvailable, isDevFloor } from './dev-floors.js';
 import { isHold, type DecisionReason } from './reasons.js';
 import { discover, scout, screen, fix, verify, promotionPin, stop } from './steps.js';
 import type { Context, Options, Job, Receipt, State } from './contracts.js';
@@ -248,6 +249,11 @@ async function execute(options: Options, journal: Journal, log: RunLog) {
       }
       ctx.save();
     }
+    // Also constrain persisted queues; discovery-only limits are not restart-safe.
+    if (!state.active && state.queue.some(isDevFloor)) {
+      state.queue = state.queue.filter(item => !isDevFloor(item) || floorAvailable(ctx));
+      ctx.save();
+    }
     if (clock && !state.active && !state.queue.length) {
       await wait(ctx, log, true);
       // Refresh both audit and Sonar even if the branch did not move.
@@ -343,7 +349,7 @@ export async function runCrew(options: Options): Promise<Receipt[]> {
       throw new Error('Incompatible promotion options');
     }
     for (const pin of options.promotions) {
-      if (!pin || pin.item?.class !== 'dependency_bumps' || !/^[a-f0-9]{40}$/.test(pin.base)
+      if (!pin || pin.item?.class !== 'dependency_bumps' || isDevFloor(pin.item) || !/^[a-f0-9]{40}$/.test(pin.base)
         || !/^[a-f0-9]{40}$/.test(pin.head) || !Number.isSafeInteger(pin.pr) || pin.pr < 1
         || typeof pin.sourceRun !== 'string' || !/^[a-z][a-z0-9-]{0,47}$/i.test(pin.sourceRun)
         || pin.sourceRun === runId) throw new Error('Invalid promotion pin');

@@ -1,4 +1,6 @@
 import { lockConflict } from '../policy/dependencies.js';
+import { alignLockFloor } from '../policy/floors.js';
+import { devFloorPreviews, floorAvailable, floorCapacity, floorConfig, floorDuplicate, isDevFloor, reserveFloor } from './dev-floors.js';
 import { assessDependencyImpact } from './impact.js';
 import { isDeepStrictEqual } from 'node:util';
 import { branchFor, type Pull } from '../adapters/github.js';
@@ -20,9 +22,17 @@ export async function discover(ctx: Context) {
   const { services: { git, docker, sonar }, state, lock: { policy } } = ctx;
   const items: WorkItem[] = [];
   if (policy.classes.dependency_bumps.enabled && (!git.has || await git.has(state.base, 'package-lock.json'))) {
-    const results = await docker.audit(await git.file(state.base, 'package.json'), await git.file(state.base, 'package-lock.json'));
+    const manifest = await git.file(state.base, 'package.json');
+    const packageLock = await git.file(state.base, 'package-lock.json');
+    const results = await docker.audit(manifest, packageLock);
     for (const item of results) {
-      if (item.class === 'dependency_bumps') items.push(item);
+      if (item.class === 'dependency_bumps' && !isDevFloor(item)) items.push(item);
+    }
+    if (floorConfig(ctx)) {
+      const floors = await devFloorPreviews({ lock: ctx.lock, git, head: state.base, manifest, packageLock,
+        audit: results, capacity: floorCapacity(ctx) });
+      ctx.devFloorPreview = { base: state.base, candidates: floors.candidates };
+      items.push(...floors.items);
     }
   }
   if (policy.target.sonar_project_key && policy.classes.sonar_fixes.enabled) items.push(...await sonar.scout());
@@ -34,6 +44,7 @@ export async function scout(ctx: Context, action: string) {
   const { state } = ctx;
   state.queue ??= await discover(ctx);
   if (state.active) return;
+  state.queue = state.queue.filter(item => !isDevFloor(item) || floorAvailable(ctx));
   const index = state.queue.findIndex((candidate) => candidate.id === action);
   if (index < 0 && state.queue.length) throw new Error('Unknown candidate');
   const [item] = state.queue.splice(index, 1);
@@ -46,6 +57,7 @@ export async function scout(ctx: Context, action: string) {
 export async function screen(ctx: Context, job: Job, action: string) {
   const { receipt: r } = job;
   const { policy } = ctx.lock;
+  if (isDevFloor(r.item) && !floorAvailable(ctx, r)) return stop(r, 'REFUSED_BY_TRIAGE', 'refused');
   const eligible = triage(policy, r.item);
   if (!eligible.ok) return stop(r, eligible.reason, 'refused');
   if (action === 'defer') return stop(r, 'AGENT_DEFERRED', 'needs_human');
@@ -71,6 +83,10 @@ export async function fix(ctx: Context, job: Job, action: string) {
   const { receipt: r } = job;
   if (r.verdict || job.proposal || job.retry) return;
   const { services: { git, tirion, docker }, lock: { policy } } = ctx;
+  if (isDevFloor(r.item)) {
+    if (!floorAvailable(ctx, r)) return stop(r, 'REFUSED_BY_TRIAGE', 'refused');
+    if (await floorDuplicate(ctx, r)) return stop(r, 'DUPLICATE_WORK', 'refused');
+  }
   const path = r.item.class === 'sonar_fixes' ? r.item.path : 'package.json';
   if (!Object.hasOwn(strategies, action)) return stop(r, 'AGENT_DEFERRED', 'needs_human');
   const strategy = strategies[action as keyof typeof strategies];
@@ -87,7 +103,8 @@ export async function fix(ctx: Context, job: Job, action: string) {
     const changes = [{ path, before, after }];
     if (r.item.class === 'dependency_bumps') {
       const lock = await git.file(r.base, 'package-lock.json');
-      changes.push({ path: 'package-lock.json', before: lock, after: await docker.refresh(after, lock) });
+      changes.push({ path: 'package-lock.json', before: lock,
+        after: isDevFloor(r.item) ? alignLockFloor(r.item, lock) : await docker.refresh(after, lock) });
       r.impact = assessDependencyImpact(r.item.name, changes, policy.limits.max_diff_lines);
     }
     job.proposal = changes;
@@ -106,7 +123,8 @@ export async function fix(ctx: Context, job: Job, action: string) {
 function byPath(a: { path: string }, b: { path: string }) { return a.path.localeCompare(b.path); }
 
 export async function promotionPin(ctx: Context, r: Receipt) {
-  const pins = ctx.promotions?.filter(pin => pin.item.class === 'dependency_bumps'
+  if (isDevFloor(r.item)) return;
+  const pins = ctx.promotions?.filter(pin => pin.item.class === 'dependency_bumps' && !isDevFloor(pin.item)
     && isDeepStrictEqual(pin.item, r.item) && pin.base === r.base);
   if (pins?.length !== 1) return;
   const pin = pins[0]!;
@@ -152,6 +170,11 @@ async function publish(ctx: Context, job: Job) {
     r.diff = { files: result.files, lines: result.lines };
     ctx.save();
     return;
+  }
+  if (isDevFloor(r.item)) {
+    if (!floorAvailable(ctx, r)) return stop(r, 'REFUSED_BY_TRIAGE', 'refused');
+    if (await floorDuplicate(ctx, r)) return stop(r, 'DUPLICATE_WORK', 'refused');
+    if (!reserveFloor(ctx, r)) return stop(r, 'REFUSED_BY_TRIAGE', 'refused');
   }
   if (await git.base() !== r.base) return stop(r, 'BASE_MOVED');
   if (!r.head) {
@@ -238,6 +261,10 @@ async function open(ctx: Context, job: Job) {
     ctx.save();
     return;
   }
+  if (isDevFloor(r.item)) {
+    if (!floorAvailable(ctx, r) || !reserveFloor(ctx, r)) return stop(r, 'REFUSED_BY_TRIAGE', 'refused');
+    if (await floorDuplicate(ctx, r)) return stop(r, 'DUPLICATE_WORK', 'refused');
+  }
   if (await git.base() !== r.base) return stop(r, 'BASE_MOVED');
   let pr = await git.find(name);
   if (pr && !job.publishing) return stop(r, 'DUPLICATE_WORK');
@@ -281,6 +308,7 @@ async function revise(ctx: Context, job: Job, reason?: DecisionReason) {
 export async function verify(ctx: Context, job: Job, action: string, reason?: DecisionReason) {
   const { receipt: r } = job;
   if (r.verdict) return;
+  if (isDevFloor(r.item) && !floorAvailable(ctx, r)) return stop(r, 'REFUSED_BY_TRIAGE', 'refused');
   if (action === 'revise') return revise(ctx, job, reason);
   if (action !== 'verify') return stop(r, 'AGENT_DEFERRED', 'needs_human');
   if (ctx.promotions !== undefined || !r.pr) await publish(ctx, job);

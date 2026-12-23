@@ -6,6 +6,7 @@ import { loadPolicy } from '../dist/src/policy/loader.js';
 import { triage, verifyGate } from '../dist/src/policy/check.js';
 import { dispatchNight, windowFor } from '../dist/src/cli/schedule.js';
 import { runMaintenance } from '../dist/src/crew/index.js';
+import { devFloorPreviews } from '../dist/src/crew/dev-floors.js';
 import { GitHub } from '../dist/src/adapters/github.js';
 import { forkTransport } from '../dist/src/adapters/gh.js';
 import { Sonar } from '../dist/src/adapters/sonar.js';
@@ -112,6 +113,8 @@ async function preflight() {
     items:inventory.workItems, deadline:Math.min(deadline, Date.now() + 6 * 60 * 1000),
     refresh:(after, before, until) => new Sandbox(budgetRunner(run, until)).refresh(after, before),
   });
+  stage('dev_floor_preview', 'DEV_FLOOR_PREVIEW_FAILED');
+  const devFloor = await devFloorPreviews({ lock, git, head, manifest, packageLock, audit:inventory.workItems });
   stage('budget', 'PREFLIGHT_TIMEOUT');
   if (Date.now() >= deadline) throw new Error('Preflight budget exhausted');
   stage('base', 'BASE_MOVED_DURING_PREFLIGHT');
@@ -122,7 +125,7 @@ async function preflight() {
   lock.assertUnchanged();
   process.stdout.write(JSON.stringify({ mode, at:new Date().toISOString(), window, expectedPolicyHash,
     repo:target.repo, head, gate, checks, ...(flaky_retry.length && { flaky_retry }), outdated:inventory.total,
-    dependencies, sonar:{ inventory:issues.length, triaged:issues.filter(item => triage(lock.policy, item).ok).length,
+    dependencies, devFloor:devFloor.counts, sonar:{ inventory:issues.length, triaged:issues.filter(item => triage(lock.policy, item).ok).length,
       preview:'NOT_EVALUATED' },
     preview:'READ_ONLY_DETERMINISTIC_NOT_TIRION_OR_BUILD_EVIDENCE',
     routes:models.map(({provider}) => provider), workerProbe:probe, workerRoute:worker.route.mode }, null, 2) + '\n');

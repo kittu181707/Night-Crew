@@ -3,6 +3,7 @@ import type { Reason } from '../policy/check.js';
 import type { RunEvent } from '../state/run-log.js';
 import { esc, section } from './page.js';
 import { summarize } from './summary.js';
+import { isDevFloor, name } from '../receipts/view.js';
 
 export interface HandoverJob {
   id: string;
@@ -103,7 +104,7 @@ function job(r: Receipt): HandoverJob {
     r.lockConflict ? conflicts[r.lockConflict] : undefined, gate].filter(Boolean).join(' ');
   const label = r.item.class === 'dependency_bumps' && typeof r.item.name === 'string' && r.item.name.trim()
     ? r.item.name : r.item.id;
-  return { id: r.item.id, label, href: localReceipt(r), status,
+  return { id: r.item.id, label: isDevFloor(r) ? name(r) : label, href: localReceipt(r), status,
     reason: reason || 'No reason recorded.', action, priority };
 }
 

@@ -1,6 +1,7 @@
 import type { Context, Job, Receipt } from './contracts.js';
 import { branchFor } from '../adapters/github.js';
 import { stop, samePull } from './steps.js';
+import { floorAvailable, floorConfig, isDevFloor } from './dev-floors.js';
 import { verifyChange, verifyGate, verifyTestCounts, verifyIdentity } from '../policy/check.js';
 
 function evidence(ctx: Context, r: Receipt) {
@@ -56,7 +57,8 @@ export async function watch(ctx: Context, r: Receipt, merged: string) {
 export async function merge(ctx: Context, job: Job, action: string) {
   const r = job.receipt;
   // This hard class ceiling also covers old receipts and interrupted merge checkpoints.
-  if (r.item.class === 'sonar_fixes') return;
+  if (r.item.class === 'sonar_fixes' || (isDevFloor(r.item)
+    && (floorConfig(ctx)?.max_trust_level !== 2 || !floorAvailable(ctx, r)))) return;
   if (ctx.lock.policy.trust_level !== 2 || r.verdict !== 'pr_open') return;
   if (!job.merging && action !== 'merge') return stop(r, 'AGENT_DEFERRED', 'needs_human');
   if (!evidence(ctx, r)) return stop(r, 'REFUSED_BY_TRIAGE', 'refused');

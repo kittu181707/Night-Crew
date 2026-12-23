@@ -8,7 +8,7 @@ target:
   sonar_project_key: kittu181707_night-crew-highlightjs
 schedule:
   timezone: Asia/Kolkata
-  window: "12:00-18:30"
+  window: "15:00-21:30"
 limits:
   max_prs_per_night: 20
   max_merges_per_night: 12
@@ -35,6 +35,9 @@ classes:
     allow: [patch, minor]
     max_lockfile_diff_lines: 160
     allow_locked_requirement_changes: true
+    dev_floor_alignment:
+      max_trust_level: 2
+      max_per_run: 3
     # Stable same-major current-to-wanted increases only, including dev deps.
     # Refuse majors. Only this class may edit lockfiles.
   flaky_tests:

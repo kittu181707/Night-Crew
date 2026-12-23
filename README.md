@@ -6,6 +6,8 @@ The dependency PR is green. Did the fix pass the original tests, or did the agen
 
 Night Crew is an overnight maintenance crew for GitHub repositories. Each proposed change comes with a receipt you can open in the morning to see what changed, which tests ran and why the crew accepted or refused it.
 
+The [live preflight](runs/preflight-dev-minimums.json) found eight eligible development tools and no safe package upgrades. The [owner policy](docs/overnight.md#development-minimums) allows up to three PRs to raise declared minimums to versions already in the lockfile. Installed versions stay unchanged. Each PR still needs independent verification before it can merge.
+
 ## Evidence you can inspect
 
 | Question | Evidence |

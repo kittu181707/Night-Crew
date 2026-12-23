@@ -1,4 +1,5 @@
 import { sonarRuleContext, strategies } from '../adapters/tirion.js';
+import { floorAvailable, floorConfig, floorExplanation, isDevFloor } from './dev-floors.js';
 import type { Context } from './contracts.js';
 import type { Role, Turn } from './omega.js';
 import { triage, type WorkItem } from '../policy/check.js';
@@ -7,7 +8,8 @@ import { diffLines } from 'diff';
 // Give both discovery sources a place even when one fills the whole window.
 function shortlist(queue: WorkItem[], limit: number) {
   if (queue.length <= limit) return queue;
-  const groups = [...new Set(queue.map(item => item.class))].map(kind => queue.filter(item => item.class === kind));
+  const category = (item: WorkItem) => isDevFloor(item) ? 'dev_floor' : item.class;
+  const groups = [...new Set(queue.map(category))].map(kind => queue.filter(item => category(item) === kind));
   const items: WorkItem[] = [];
   for (let index = 0; items.length < limit; index++) {
     for (const group of groups) {
@@ -37,24 +39,29 @@ export async function turn(ctx: Context, role: Role): Promise<Turn> {
   if (role === 'scout') {
     const candidates = r
       ? [r.item]
-      : shortlist(ctx.state.queue ?? [], ctx.scoutWindow ?? 12);
+      : shortlist((ctx.state.queue ?? []).filter(item => !isDevFloor(item) || floorAvailable(ctx)), ctx.scoutWindow ?? 12);
     const choices = candidates.length
       ? (candidates.map(i => i.id) as readonly string[])
       : (['empty'] as const);
     const evidence = candidates.map(item => {
+      const base = r?.base ?? ctx.state.base;
+      const floorPreview = isDevFloor(item) && ctx.devFloorPreview?.base === base
+        ? ctx.devFloorPreview.candidates.find(candidate => candidate.id === item.id)?.status : undefined;
       const preview = item.class === 'dependency_bumps'
-        ? ctx.scoutPreview?.(r?.base ?? ctx.state.base, item.id) : undefined;
+        ? floorPreview ?? ctx.scoutPreview?.(base, item.id) : undefined;
       const observed = preview !== undefined && ['viable', 'refused', 'duplicate', 'unknown', 'errors'].includes(preview);
       return {
         item,
         eligible: triage(ctx.lock.policy, item).ok,
         ...(observed ? { preview } : {}),
+        ...(isDevFloor(item) ? { maintenance: floorExplanation } : {}),
       };
     });
     return {
       instructions:
         'Select the highest priority low-risk eligible issue, or if none eligible pick a refusal to document.' +
-        (ctx.scoutPreview ? ' Prefer low-risk policy-viable read-only previews where available. Preview statuses are advisory, not proof or approval; unavailable previews do not imply safety. Selection remains your model choice. A real Tirion proposal and all policy, independent verification, build, test and Sonar checks are still required.' : ''),
+        (ctx.scoutPreview || floorConfig(ctx) ? ' Prefer low-risk policy-viable read-only previews where available over speculative package updates. Preview statuses are advisory, not proof or approval; unavailable previews do not imply safety. Selection remains your model choice. A real Tirion proposal and all policy, independent verification, build, test and Sonar checks are still required.' : '') +
+        (candidates.some(isDevFloor) ? ' ' + floorExplanation : ''),
       choices,
       evidence,
     };
@@ -78,7 +85,8 @@ export async function turn(ctx: Context, role: Role): Promise<Turn> {
   }
 
   if (role === 'merger') {
-    if (r.item.class === 'sonar_fixes') return skip;
+    if (r.item.class === 'sonar_fixes' || (isDevFloor(r.item)
+      && (floorConfig(ctx)?.max_trust_level !== 2 || !floorAvailable(ctx, r)))) return skip;
     if (job?.merging) {
       return {
         instructions: '',
@@ -99,6 +107,7 @@ export async function turn(ctx: Context, role: Role): Promise<Turn> {
           diff: r.diff,
           impact: r.impact,
           policy: reviewPolicy(ctx),
+          ...(isDevFloor(r.item) ? { maintenance: floorExplanation } : {}),
         },
       };
     }
@@ -117,6 +126,7 @@ export async function turn(ctx: Context, role: Role): Promise<Turn> {
         item: r.item,
         level,
         eligible, source, ruleContext: sonarRuleContext(item), limits: ctx.lock.policy.limits,
+        ...(isDevFloor(item) ? { maintenance: floorExplanation } : {}),
       },
     };
   }
@@ -134,6 +144,7 @@ export async function turn(ctx: Context, role: Role): Promise<Turn> {
         item: r.item,
         attempts: r.attempts,
         previousVerifierFeedback: r.verifierFeedback,
+        ...(isDevFloor(r.item) ? { maintenance: floorExplanation } : {}),
       },
     };
   }
@@ -165,6 +176,7 @@ export async function turn(ctx: Context, role: Role): Promise<Turn> {
       evidence: {
         item: r.item,
         level, changes, impact: r.impact, policy: reviewPolicy(ctx), ruleContext: sonarRuleContext(r.item),
+        ...(isDevFloor(r.item) ? { maintenance: floorExplanation } : {}),
       },
     };
   }

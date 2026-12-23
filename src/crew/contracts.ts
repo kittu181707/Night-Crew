@@ -116,12 +116,16 @@ export interface State {
   lastItemStartedAt?: number;
   selected?: Partial<Record<Role, string>>;
   receipts: Receipt[];
+  /** Reserved floor publication slots, independent of the shared PR budget. */
+  devFloorSlots?: string[];
   usage: { prs: number; merges: number };
   checkpoint?: AgentWorkflowCheckpoint;
   finished?: boolean;
 }
 export interface Context extends Options {
   state: State;
+  /** Ephemeral Scout observations; never checkpoint or receipt proof. */
+  devFloorPreview?: { base: string; candidates: { id: string; status: 'viable' | 'duplicate' | 'errors' }[] };
   save(): void;
   record(receipt: Receipt): void;
 }

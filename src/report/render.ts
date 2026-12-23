@@ -1,6 +1,6 @@
 import type { Measurement, Receipt } from '../crew/contracts.js';
 import type { RunEvent } from '../state/run-log.js';
-import { decision, impactEvidence, key, lines, name, retryEvidence, workerEvidence } from '../receipts/view.js';
+import { decision, developmentEvidence, impactEvidence, key, lines, name, retryEvidence, workerEvidence } from '../receipts/view.js';
 import { esc, page, section } from './page.js';
 import { summarize } from './summary.js';
 import { handover, handoverSection } from './handover.js';
@@ -20,7 +20,7 @@ function inventory(m?: Measurements) {
 function row(r: Receipt, warn = false) {
   const status = r.ended ? r.verdict?.replaceAll('_',' ') : 'in progress';
   const impact = r.impact ? '<details><summary>Proposed dependency impact</summary>' + impactEvidence(r) + '</details>' : '';
-  return `<div class="row"><div><a href="${esc(key(r))}.html">${esc(name(r))} →</a><p>${esc(decision(r))}</p>${workerEvidence(r)}${impact}</div>
+  return `<div class="row"><div><a href="${esc(key(r))}.html">${esc(name(r))} →</a><p>${esc(decision(r))}</p>${workerEvidence(r)}${developmentEvidence(r)}${impact}</div>
     <span class="tag ${warn ? 'warn' : ''}">${esc(status)}</span></div>`;
 }
 

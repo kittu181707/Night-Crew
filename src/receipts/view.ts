@@ -2,8 +2,30 @@ import type { Receipt, ImpactEvidence, ImpactCounts } from '../crew/contracts.js
 import type { RunEvent } from '../state/run-log.js';
 import { esc, page, section } from '../report/page.js';
 
+export function isDevFloor(r: Receipt) {
+  return r.item.class === 'dependency_bumps' && (r.item as { kind?: string }).kind === 'dev_floor';
+}
+
+/** Proposal observations are not evidence of approval, publication or application. */
+export function developmentEvidence(r: Receipt) {
+  if (!isDevFloor(r)) return '';
+  const item = r.item;
+  const impact = r.impact;
+  const before = impact?.locked.before;
+  const unchanged = item.class === 'dependency_bumps' && impact?.inputs.lockBefore === 'observed' &&
+    impact.inputs.lockAfter === 'observed' && before?.status === 'observed' &&
+    impact.locked.after.status === 'observed' && before.value === item.wanted &&
+    impact.locked.after.value === item.wanted;
+  return '<p>Development minimum · declaration proposal; no upgrade or remediation is claimed.</p><p>' +
+    (unchanged ? 'Installed version unchanged · ' + esc(before.value) + ' (observed in the proposed lockfile comparison).'
+      : 'Installed version comparison unverified; unchanged is not established by the recorded impact data.') +
+    '</p><small>Proposal observations do not establish approval or application. Check the receipt outcome and verification evidence.</small>';
+}
+
 export function name(r: Receipt) {
   const item = r.item;
+  if (item.class === 'dependency_bumps' && isDevFloor(r)) return 'Development minimum · ' + item.name +
+    ' · declared old minimum ' + item.current + ' → proposed minimum ' + item.wanted;
   if (item.class === 'dependency_bumps') return item.name + '  ' + item.current + ' → ' + item.wanted;
   if (item.class === 'sonar_fixes') return item.rule + ' · ' + item.path + ' #' + item.line;
   return item.id;
@@ -93,7 +115,7 @@ export function receiptPage(r: Receipt, events: readonly RunEvent[]) {
   return page(name(r), 'Change receipt', r.item.id + ' · ' + (r.ended ? r.verdict : 'in progress'),
     `<a href="index.html">← Morning Report</a> · <a href="${esc(file)}.json">Source JSON</a><p>${esc(r.started)} — ${esc(r.ended)}</p>` +
     (r.promotion ? '<article>Reverified existing PR #' + esc(r.promotion.pr) + ' from ' + esc(r.promotion.sourceRun) + ' against its original base and head.</article>' : '') +
-    highlight + section('01', 'Change &amp; policy', evidence) +
+    highlight + section('01', 'Change &amp; policy', developmentEvidence(r) + evidence) +
     (r.impact ? section('01a', 'Dependency impact', impactEvidence(r)) : '') + checks(r) +
     section('04', 'Omega log lines', '<ol>' + lines(events,r.item.id) + '</ol>') + review);
 }

@@ -1,7 +1,7 @@
 import type { Receipt } from '../crew/contracts.js';
 import type { RunEvent } from '../state/run-log.js';
 import { AGENTS } from '../state/run-log.js';
-import { key } from '../receipts/view.js';
+import { developmentEvidence, isDevFloor, key, name } from '../receipts/view.js';
 import { esc } from './page.js';
 
 /** Optional advisory codes, not free-form model explanations or approval evidence. */
@@ -23,7 +23,7 @@ export function shiftNotes(receipts: readonly Receipt[], events: readonly RunEve
         ]);
         return `<li>${d.source === 'model' ? 'Model decision' : 'Constraint (not a model choice)'} · ` +
           `${esc(d.action.slice(0, 80))}${d.action.length > 80 ? '…' : ''}${codes.length ? ' · ' + codes.map(esc).join(', ') : ''} · ` +
-          `<a href="${esc(key(r))}.html">Receipt</a></li>`;
+          `<a href="${esc(key(r))}.html">Receipt</a>${isDevFloor(r) ? ' · ' + esc(name(r)) + developmentEvidence(r) : ''}</li>`;
       }));
     const index = events.findLastIndex(e => e.agent === agent);
     const last = events[index];
@@ -71,5 +71,5 @@ export function receiptTrouble(r: Receipt) {
   return `<article><a href="${esc(key(r))}.html">${esc(r.item.id)} → receipt</a>` +
     `<p>${esc(r.ended ? r.verdict : 'in progress')} · ${esc([...reasons].join(', ') || 'Reason not recorded')}</p>` +
     (attempts.length || retries.length ? `<p>${esc([...attempts, ...retries].join(' · '))}</p>` : '') +
-    sonar + `<p>Action: ${action}</p></article>`;
+    sonar + (isDevFloor(r) ? '<p>' + esc(name(r)) + '</p>' + developmentEvidence(r) : '') + `<p>Action: ${action}</p></article>`;
 }

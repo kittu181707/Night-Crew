@@ -4,11 +4,19 @@
 
 ## Scope and freeze
 
+### Development minimums
+
+When a team tests a newer version of a build tool than its manifest requires, another install can still resolve an older version. The owner opted in to raising a development tool's minimum to the exact version already in the lockfile. This narrows the declared range. It leaves the installed version, package contents and all other requirements unchanged.
+
+The crew discovers candidates from the current manifest and lockfile. It skips competing upgrades and existing work. Scout chooses from the live queue. Tirion edits one declaration and the worker synchronizes the root lockfile entry. Verifier checks both edits against the original files, including every unchanged byte outside those two values. Tests, the exact PR gate, the merger decision and post-merge checks still apply.
+
+The owner approved **at most three** of these changes in this run. A persisted reservation counts against that limit even after an ambiguous write. These changes also count against the overall limits. Reports distinguish a minimum change from a package upgrade. The default policy leaves the feature disabled.
+
 The [post-drill check](../runs/preflight-after-drill.json) found nine outdated dependencies and seven that passed initial triage. Six failed the refreshed diff checks and one already had an open PR. **Zero fresh dependency previews passed** at 09:50 IST. The baseline passed on its single retry. The crew can monitor, refuse work and discover new releases, but another merge depends on the live inventory.
 
-The ordinary [owner policy](../nightcrew.yml) stays at Level 0. Only the explicit launcher uses the frozen [Level 2 policy](../policies/overnight/nightcrew.yml). The policy permits at most 20 PRs and 12 merges on the named fork. Only eligible dependency patches and minor updates are enabled. [Source trials](supervised.md) did not clear review. Following the [live recovery drill](supervised.md#december-23-live-recovery-drill), the owner policy allows 80 manifest lines and 160 lockfile lines separately. An existing direct package requirement can change only if the same locked installation satisfies both ranges. Changes to other packages, new requirements, unrelated metadata and major upgrades remain blocked.
+The ordinary [owner policy](../nightcrew.yml) stays at Level 0. Only the explicit launcher uses the frozen [Level 2 policy](../policies/overnight/nightcrew.yml). The policy permits at most 20 PRs and 12 merges on the named fork. The crew can propose direct patch and minor upgrades and separately align development minimums. [Source trials](supervised.md) did not clear review. Following the [live recovery drill](supervised.md#december-23-live-recovery-drill), the owner policy allows 80 manifest lines and 160 lockfile lines separately. An existing direct package requirement can change only if the same locked installation satisfies both ranges. Changes to other packages, new requirements, unrelated metadata and major upgrades remain blocked.
 
-The window is **12:00–18:30 Asia/Kolkata** on December 23, 2026. The launcher accepts dispatch from noon through **12:30:00 IST** inclusive. A 17:00 start would leave only 90 minutes in this window and is rejected. Plan to finish the separate host and release checks by 11:40 IST. Start the wrapper around 11:45 IST with the noon timestamp below. It runs a fresh Docker preflight and waits until noon if ready early. Starting the command at 12:30 would miss dispatch. No run is scheduled automatically.
+The December 23 window is **15:00–21:30 IST**. The launcher must finish preflight and dispatch between **15:00 and 15:30** to leave at least six hours. Start the wrapper early with the 15:00 timestamp below. It waits until the window opens. The earlier noon window elapsed without a run.
 
 `min_minutes_between_items` defaults to zero and accepts integers from 0 through 1440. The frozen value is 20 minutes between starts, including time spent working. Each pacing sleep records `waiting` with reason `ITEM_PACING`. The journal retains the last start across interruption. Active work can retry without a new interval. A 390-minute window has at most 20 starts, including refusals. Available findings, approvals and service latency can reduce the actual total. Idle time is reported separately.
 
@@ -39,7 +47,7 @@ The [December 21 probe](../runs/trial-host-tirion/result.json) failed. The [host
 Use the ignored local `.env`. Set `FORK_OWNER`, `SONAR_TOKEN` and at least one configured model and key pair as described in [Running the crew](crew.md). The frozen policy owns the target project key. The launcher, supervised driver and headless check share [worker configuration](../scripts/worker.js). Set `TIRION_ROUTE=local-then-groq` with `TIRION_GROQ_MODEL` and `GROQ_API_KEY` for an isolated secondary route. The selected declaration or source can be sent to Groq if the local profile reports a rate limit or network failure. Each proposal permits at most two worker invocations, including one retry after a one-second network delay. Authentication, cancellation and unsafe output stop that item. A bare exit 75 permits one same-route retry. See [live worker checks](supervised.md#december-22-worker-checks). Set `TIRION_PATH` to override the executable or `TIRION_GROQ_MODEL` with `GROQ_API_KEY` to use a separate Groq profile. For GitHub, supply a fork-only fine-grained token or use an authenticated `gh` login with push permission. The CLI transport allows only the fork and operations needed by the adapters. Never give the worker a GitHub credential.
 
 ```sh
-node --env-file=.env scripts/nightly.js check 2026-12-23T12:00:00+05:30
+node --env-file=.env scripts/nightly.js check 2026-12-23T15:00:00+05:30
 ```
 
 This checks fork ownership, write permission metadata, squash support, baseline gate, npm inventory, Sonar eligibility and isolated tests. It does not exercise a live merge or validate sustained model availability. Confirm the Night Crew project's own gate and CI on the exact release commit, protect the base against concurrent updates and keep the host on AC power with a stable connection. The GitHub merge endpoint pins the PR head and cannot atomically pin the base.
@@ -55,7 +63,7 @@ Morning delivery is optional. Set `NIGHTCREW_NOTIFY=1` and provide an official S
 The following command can write to the fork. It creates a detached PowerShell process on Windows. Run it once from the repository root shortly before the window. Do not run other writers against this fork. Allow time for the repeated preflight. The power request lasts only while the wrapper runs. Keep the machine logged in and the lid open.
 
 ```powershell
-Start-Process -FilePath pwsh -WindowStyle Hidden -WorkingDirectory (Get-Location).Path -ArgumentList '-NoProfile','-File','scripts/overnight.ps1','-StartAt','2026-12-23T12:00:00+05:30' -RedirectStandardOutput 'nightly.stdout.tmp' -RedirectStandardError 'nightly.stderr.tmp'
+Start-Process -FilePath pwsh -WindowStyle Hidden -WorkingDirectory (Get-Location).Path -ArgumentList '-NoProfile','-File','scripts/overnight.ps1','-StartAt','2026-12-23T15:00:00+05:30' -RedirectStandardOutput 'nightly.stdout.tmp' -RedirectStandardError 'nightly.stderr.tmp'
 ```
 
 Omega's daily schedule queues one explicitly selected night through its due-task API. The epoch maps to a stable run ID and the SQLite journal prevents duplicate work. A launch with fewer than six hours remaining is refused. There is no recurring OS task. The runner records genuine waiting periods, samples the live branch and updates the inventory every five minutes while idle. It stops starting new work at the deadline and completes in-flight safety checks. The report identifies the unstarted queue separately. An interrupted action or policy mismatch remains a failure. Do not manually restart or prompt a qualifying run.

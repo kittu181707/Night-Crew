@@ -5,13 +5,14 @@ import type { REASONS } from '../state/run-log.js';
 import type { Policy } from './loader.js';
 import { bumpKind, verifyDependencyFiles } from './dependencies.js';
 import { productionJavaScript, safePath } from './paths.js';
+import { validFloorItem, verifyFloorFiles } from './floors.js';
 
 const id = z.string().regex(/^[a-z][a-z0-9-]*(?:\d\.\d[a-z0-9.-]*)?$/i).max(128);
 const workSchema = z.discriminatedUnion('class', [
   z.strictObject({ id, class: z.literal('sonar_fixes'), rule: z.string(),
     severity: z.enum(['INFO', 'MINOR', 'MAJOR', 'CRITICAL', 'BLOCKER']),
     type: z.enum(['CODE_SMELL', 'BUG', 'VULNERABILITY']), path: z.string(), line: z.number().int().positive().max(10000000) }),
-  z.strictObject({ id, class: z.literal('dependency_bumps'), name: z.string(), current: z.string(), wanted: z.string() }),
+  z.strictObject({ id, class: z.literal('dependency_bumps'), name: z.string(), current: z.string(), wanted: z.string(), kind: z.literal('dev_floor').optional() }),
   z.strictObject({ id, class: z.literal('flaky_tests') }),
   z.strictObject({ id, class: z.literal('docs_drift') }),
 ]);
@@ -42,6 +43,7 @@ export function triage(policy: Policy, item: WorkItem): Result {
   if (item.class === 'dependency_bumps') {
     const kind = bumpKind(item);
     return policy.classes.dependency_bumps.enabled && kind !== null && policy.classes.dependency_bumps.allow.includes(kind)
+      && (item.kind !== 'dev_floor' || (!!policy.classes.dependency_bumps.dev_floor_alignment && validFloorItem(item)))
       ? pass : refuse('REFUSED_BY_TRIAGE');
   }
   return refuse('REFUSED_BY_TRIAGE');
@@ -90,6 +92,9 @@ export function verifyChange(policy: Policy, item: WorkItem, changes: readonly F
     if (!eligible.ok) return eligible;
     const authority = authorizeAction(policy, context.action, context.usage);
     if (!authority.ok) return authority;
+    // Honor the owner's floor ceiling; the caller owns the separate per-run quota.
+    if (context.action === 'merge' && item.class === 'dependency_bumps' && item.kind === 'dev_floor'
+      && policy.classes.dependency_bumps.dev_floor_alignment?.max_trust_level === 1) return refuse('REFUSED_BY_TRIAGE');
     if (context.action === 'merge' && item.class === 'sonar_fixes'
       && policy.classes.sonar_fixes.max_trust_level === 1) return refuse('REFUSED_BY_TRIAGE');
     if (!Array.isArray(changes) || changes.length === 0) return refuse('REFUSED_BY_TRIAGE');
@@ -109,9 +114,10 @@ export function verifyChange(policy: Policy, item: WorkItem, changes: readonly F
       const after = change.after ?? '';
       if (assertions(after) < assertions(before)
         || (change.path.endsWith('.js') && (embeddedTests(before) || embeddedTests(after)))) return refuse('TESTS_REMOVED');
-      const separateCap = item.class === 'dependency_bumps' && change.path === 'package-lock.json'
+      const floor = item.class === 'dependency_bumps' && item.kind === 'dev_floor';
+      const separateCap = item.class === 'dependency_bumps' && !floor && change.path === 'package-lock.json'
         ? policy.classes.dependency_bumps.max_lockfile_diff_lines : undefined;
-      const cap = separateCap ?? policy.limits.max_diff_lines;
+      const cap = floor ? Math.min(2, policy.limits.max_diff_lines) : separateCap ?? policy.limits.max_diff_lines;
       let fileLines = 0;
       const parts = diffLines(before, after, { maxEditLength: cap });
       if (!parts) return refuse('DIFF_TOO_LARGE');
@@ -133,8 +139,12 @@ export function verifyChange(policy: Policy, item: WorkItem, changes: readonly F
       if (changes.length !== 2) return refuse('REFUSED_BY_TRIAGE');
       const manifest = changes.find((entry) => entry.path === 'package.json');
       const lock = changes.find((entry) => entry.path === 'package-lock.json');
-      if (!manifest || !lock || !verifyDependencyFiles(item, manifest.before as string, manifest.after as string, lock.before as string, lock.after as string,
-        policy.classes.dependency_bumps.allow_locked_requirement_changes === true)) return refuse('REFUSED_BY_TRIAGE');
+      if (!manifest || !lock) return refuse('REFUSED_BY_TRIAGE');
+      const valid = item.kind === 'dev_floor'
+        ? verifyFloorFiles(item, manifest.before as string, manifest.after as string, lock.before as string, lock.after as string)
+        : verifyDependencyFiles(item, manifest.before as string, manifest.after as string, lock.before as string, lock.after as string,
+          policy.classes.dependency_bumps.allow_locked_requirement_changes === true);
+      if (!valid) return refuse('REFUSED_BY_TRIAGE');
     } else { return refuse('REFUSED_BY_TRIAGE'); }
     return { ok: true, files: changes.length, lines };
   } catch { return refuse('REFUSED_BY_TRIAGE'); }

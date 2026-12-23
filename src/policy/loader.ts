@@ -55,6 +55,10 @@ const schema = z.strictObject({
       max_lockfile_diff_lines: z.number().int().positive().max(160).optional(),
       // Absence is false without changing the serialized shape of old policies.
       allow_locked_requirement_changes: z.boolean().optional(),
+      dev_floor_alignment: z.strictObject({
+        max_trust_level: z.union([z.literal(1), z.literal(2)]),
+        max_per_run: z.number().int().min(1).max(3),
+      }).optional(),
     }).default({ enabled: false, allow: [] }),
     flaky_tests: enabledFalse.default({ enabled: false }),
     docs_drift: enabledFalse.default({ enabled: false }),
