@@ -1,5 +1,6 @@
+import { isDeepStrictEqual } from 'node:util';
 import process from 'node:process';
-import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { run } from '../dist/src/adapters/process.js';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -14,9 +15,15 @@ import { workerConfig } from './worker.js';
 import { runCrew } from '../dist/src/crew/run.js';
 import { createModel } from '../dist/src/crew/models.js';
 
-const [runId, itemId, extra] = process.argv.slice(2);
+const [runId, itemId, sourceRun, requested, extra] = process.argv.slice(2);
+const promotion = itemId === 'promote-dependencies';
+const approved = new Set(requested?.split(',').map(Number));
+if (promotion ? !/^[a-z][a-z0-9-]{0,47}$/.test(sourceRun ?? '') ||
+  !/^[1-9][0-9]{0,7}(,[1-9][0-9]{0,7}){1,9}$/.test(requested ?? '') || approved.size < 2
+  : sourceRun !== undefined || requested !== undefined) throw new Error('Promotion requires a source run and explicit PR numbers');
+const promotions = [];
 const recovery = itemId === 'recover-dependencies';
-const autoDependency = itemId === 'auto-dependency' || recovery;
+const autoDependency = itemId === 'auto-dependency' || recovery || promotion;
 if (!/^trial-[a-z0-9-]{1,36}$/.test(runId ?? '') ||
   (!autoDependency && !/^(sonar|dep)-[a-f0-9]{16}$/.test(itemId ?? '')) || extra) {
   throw new Error('Supply a trial ID and an exact live item ID, auto-dependency or recover-dependencies');
@@ -33,6 +40,10 @@ if (level !== (isSource ? 1 : 2) || limits.max_prs_per_night !== 1 || limits.max
   throw new Error('Trial policy or owner mismatch');
 }
 const git = new GitHub(lock, env.FORK_OWNER, '', forkTransport(lock));
+if (promotion) {
+  const denied = async () => { throw new Error('Promotion cannot publish a new branch or PR'); };
+  git.prepare = git.publish = git.open = denied;
+}
 const sonar = new Sonar(target.sonar_project_key, env.SONAR_TOKEN);
 const docker = new Sandbox();
 const worker = workerConfig(env);
@@ -99,8 +110,26 @@ docker.audit = async (...args) => {
     const branch = branchFor(item.id,base);
     const head = await git.head(branch);
     const pr = await git.find(branch);
+    if (promotion) {
+      if (pr && approved.has(pr.number)) {
+        const receipt = JSON.parse(readFileSync(join(directory,sourceRun,item.id + '-' + base + '.json'),'utf8'));
+        if (pr.state !== 'open' || pr.base.sha !== base || !head || pr.head.sha !== head ||
+          receipt.base !== base || receipt.head !== head || receipt.pr !== pr.number ||
+          receipt.url !== 'https://github.com/' + target.repo + '/pull/' + pr.number ||
+          !isDeepStrictEqual(receipt.item,item) || !receipt.ended || receipt.verdict !== 'pr_open' ||
+          !receipt.gate || !verifyGate(head,receipt.gate).ok) throw new Error('Source PR mismatch');
+        promotions.push({item, base, head, pr:pr.number, sourceRun});
+        available.push(item);
+      }
+      continue;
+    }
     if (head || pr) excluded.push({id:item.id, reason:'DUPLICATE_WORK', branch, head, pr:pr?.number});
     else available.push(item);
+  }
+  if (promotion) {
+    if (promotions.length !== approved.size || new Set(promotions.map(pin => pin.pr)).size !== approved.size)
+      throw new Error('Missing authorized PR');
+    record({event:'promotion_candidates',promotions});
   }
   record({event:'dependency_choices', base, available:available.map(item => item.id), excluded});
   if (await git.base() !== base) throw new Error('Target changed during discovery');
@@ -180,10 +209,22 @@ try {
     if (await git.base() !== baseline) throw new Error('Target changed during baseline gate');
     lock.assertUnchanged();
   }
+  if (promotion) {
+    phase = 'promotion_discovery';
+    const manifest = await git.file(baseline,'package.json');
+    const lockfile = await git.file(baseline,'package-lock.json');
+    const candidates = await docker.audit(manifest,lockfile);
+    docker.audit = async (pkg,lockText) => {
+      if (pkg !== manifest || lockText !== lockfile || await git.base() !== baseline)
+        throw new Error('Promotion base changed');
+      return candidates;
+    };
+  }
   phase = 'crew';
   const results = await runCrew({directory,runId,lock,model,
     ...(recovery ? {recoverDependencies:true} : {maxItems:1}),
     ...(autoDependency ? {scoutWindow:Number.MAX_SAFE_INTEGER} : {}),
+    ...(promotion ? {promotions} : {}),
     services:{git,sonar,docker,tirion}});
   process.stdout.write(JSON.stringify(results,null,2) + '\n');
   const refusals = results.slice(0,-1);

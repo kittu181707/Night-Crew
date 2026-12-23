@@ -92,6 +92,7 @@ export function receiptPage(r: Receipt, events: readonly RunEvent[]) {
   const highlight = focus ? `<article><small>Reporter focus · ${esc(focus)}</small><p>${esc(lead)}</p></article>` : '';
   return page(name(r), 'Change receipt', r.item.id + ' · ' + (r.ended ? r.verdict : 'in progress'),
     `<a href="index.html">← Morning Report</a> · <a href="${esc(file)}.json">Source JSON</a><p>${esc(r.started)} — ${esc(r.ended)}</p>` +
+    (r.promotion ? '<article>Reverified existing PR #' + esc(r.promotion.pr) + ' from ' + esc(r.promotion.sourceRun) + ' against its original base and head.</article>' : '') +
     highlight + section('01', 'Change &amp; policy', evidence) +
     (r.impact ? section('01a', 'Dependency impact', impactEvidence(r)) : '') + checks(r) +
     section('04', 'Omega log lines', '<ol>' + lines(events,r.item.id) + '</ol>') + review);

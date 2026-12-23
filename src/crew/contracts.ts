@@ -29,6 +29,8 @@ export interface Options {
   services: Services;
   model: ModelProvider;
   maxItems?: number;
+  /** Approved prior Level 1 dependency receipts; the caller validates repo and live audit. */
+  promotions?: readonly { item: WorkItem; base: string; head: string; pr: number; sourceRun: string }[];
   /** Supervised Level 2: continue only after an unused pre-publication policy refusal. */
   recoverDependencies?: boolean;
   gateTimeoutMs?: number;
@@ -79,6 +81,7 @@ export interface Receipt {
   diff?: { files: number; lines: number };
   tests?: { before: TestCounts; after: TestCounts };
   flaky_retry?: FlakyRetry[];
+  promotion?: NonNullable<Options['promotions']>[number];
   pr?: number;
   url?: string;
   gate?: GateEvidence;
@@ -95,6 +98,7 @@ export interface Job {
 }
 export interface State {
   base: string;
+  promotions?: Options['promotions'];
   queue?: WorkItem[];
   before?: Measurement;
   after?: Measurement;

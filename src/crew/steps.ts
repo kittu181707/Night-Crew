@@ -51,6 +51,13 @@ export async function screen(ctx: Context, job: Job, action: string) {
   if (!policy.trust_level) { r.verdict = 'read_only'; return; }
   const allowed = authorizeAction(policy, 'pr', ctx.state.usage);
   if (!allowed.ok) return stop(r, allowed.reason, 'refused');
+  if (ctx.promotions !== undefined) {
+    const pin = await promotionPin(ctx, r);
+    if (!pin) return stop(r, 'DUPLICATE_WORK', 'refused');
+    r.promotion = structuredClone(pin);
+    ctx.save();
+    return;
+  }
   const git = ctx.services.git;
   if (await git.hasOpenItem?.(r.item.id)) return stop(r, 'DUPLICATE_WORK', 'refused');
   const name = branchFor(r.item.id, r.base);
@@ -97,6 +104,24 @@ export async function fix(ctx: Context, job: Job, action: string) {
 
 function byPath(a: { path: string }, b: { path: string }) { return a.path.localeCompare(b.path); }
 
+export async function promotionPin(ctx: Context, r: Receipt) {
+  const pins = ctx.promotions?.filter(pin => pin.item.class === 'dependency_bumps'
+    && isDeepStrictEqual(pin.item, r.item) && pin.base === r.base);
+  if (pins?.length !== 1) return;
+  const pin = pins[0]!;
+  if (r.base !== ctx.state.base || (r.promotion && !isDeepStrictEqual(r.promotion, pin))
+    || (r.head !== undefined && r.head !== pin.head) || (r.pr !== undefined && r.pr !== pin.pr)) return;
+  const { git } = ctx.services;
+  const { target } = ctx.lock.policy;
+  const name = branchFor(r.item.id, r.base);
+  if (await git.base() !== pin.base || await git.head(name) !== pin.head) return;
+  const pr = await git.find(name);
+  if (pr?.state !== 'open' || pr.number !== pin.pr || pr.head.sha !== pin.head || pr.base.sha !== pin.base
+    || pr.head.ref !== name || pr.base.ref !== target.base_branch
+    || pr.head.repo.full_name !== target.repo || pr.base.repo.full_name !== target.repo) return;
+  return pin;
+}
+
 async function publish(ctx: Context, job: Job) {
   const { receipt: r, proposal } = job;
   const { services: { git }, state, lock: { policy } } = ctx;
@@ -114,6 +139,18 @@ async function publish(ctx: Context, job: Job) {
       }
     }
     return stop(r, approved.reason, 'refused');
+  }
+  if (ctx.promotions !== undefined) {
+    const pin = await promotionPin(ctx, r);
+    if (!pin || !r.promotion) return stop(r, 'DUPLICATE_WORK');
+    const actual = await git.diff(pin.base, pin.head);
+    const result = verifyChange(policy, r.item, actual, permission);
+    if (!result.ok) return stop(r, result.reason, 'refused');
+    if (!isDeepStrictEqual(actual.toSorted(byPath), proposal.toSorted(byPath))) return stop(r, 'DUPLICATE_WORK');
+    r.head = pin.head;
+    r.diff = { files: result.files, lines: result.lines };
+    ctx.save();
+    return;
   }
   if (await git.base() !== r.base) return stop(r, 'BASE_MOVED');
   if (!r.head) {
@@ -192,6 +229,14 @@ async function open(ctx: Context, job: Job) {
   const { receipt: r } = job;
   const { git } = ctx.services;
   const name = branchFor(r.item.id, r.base);
+  if (ctx.promotions !== undefined) {
+    const pin = await promotionPin(ctx, r);
+    if (!pin || !r.promotion || r.head !== pin.head) return stop(r, 'DUPLICATE_WORK');
+    r.pr = pin.pr;
+    r.url = 'https://github.com/' + ctx.lock.policy.target.repo + '/pull/' + pin.pr;
+    ctx.save();
+    return;
+  }
   if (await git.base() !== r.base) return stop(r, 'BASE_MOVED');
   let pr = await git.find(name);
   if (pr && !job.publishing) return stop(r, 'DUPLICATE_WORK');
@@ -214,7 +259,7 @@ export async function verify(ctx: Context, job: Job, action: string) {
   const { receipt: r } = job;
   if (r.verdict) return;
   if (action !== 'verify') return stop(r, 'AGENT_DEFERRED', 'needs_human');
-  if (!r.pr) await publish(ctx, job);
+  if (ctx.promotions !== undefined || !r.pr) await publish(ctx, job);
   if (r.verdict) return;
   await build(ctx, r);
   if (r.verdict) return;
@@ -225,8 +270,11 @@ export async function verify(ctx: Context, job: Job, action: string) {
     if (!verifyGate(r.head, r.gate).ok) return stop(r, 'GATE_FAILED');
   } catch { return stop(r, 'GATE_FAILED'); }
   if (await ctx.services.git.base() !== r.base) return stop(r, 'BASE_MOVED');
+  if (ctx.promotions !== undefined && !await promotionPin(ctx, r)) return stop(r, 'DUPLICATE_WORK');
   if (!samePull(await ctx.services.git.find(branchFor(r.item.id, r.base)), r)) return stop(r, 'DUPLICATE_WORK');
   r.attempts.at(-1)!.result = 'pass';
+  // A verified existing PR consumes the same policy slot as a newly opened PR.
+  if (r.promotion) ctx.state.usage.prs++;
   r.verdict = 'pr_open';
   ctx.record(r);
 }

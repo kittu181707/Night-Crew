@@ -1,12 +1,13 @@
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { generate } from '../report/generate.js';
 import { Journal } from '../state/journal.js';
 import { openRunLog, type RunLog, type RunEventInput } from '../state/run-log.js';
 import { merge } from './merge.js';
 import { orchestrate, type Role } from './omega.js';
 import { turn } from './decisions.js';
-import { discover, scout, screen, fix, verify } from './steps.js';
+import { discover, scout, screen, fix, verify, promotionPin, stop } from './steps.js';
 import type { Context, Options, Job, Receipt, State } from './contracts.js';
 
 function recoverable(receipt: Receipt) {
@@ -60,6 +61,7 @@ function handlers(ctx: Context, log: RunLog) {
   const { state, lock } = ctx;
   const bind = (agent: Role, work: (job: Job, action: string) => void | Promise<void>) => async (action: string, constrained: boolean) => {
     lock.assertUnchanged();
+    if (!isDeepStrictEqual(state.promotions, ctx.promotions)) throw new Error('Promotion pins changed');
     const event: RunEventInput = { agent, itemId: state.active?.receipt.item.id ?? null, stage: stages[agent], event: 'started' };
     if (action === 'skip' || action === 'empty') {
       log.append({ ...event, event: 'skipped' });
@@ -99,7 +101,13 @@ function handlers(ctx: Context, log: RunLog) {
     triage: bind('triage', (job, action) => screen(ctx, job, action)),
     fixer: bind('fixer', (job, action) => fix(ctx, job, action)),
     verifier: bind('verifier', (job, action) => verify(ctx, job, action)),
-    merger: bind('merger', (job, action) => merge(ctx, job, action)),
+    merger: bind('merger', async (job, action) => {
+      if (ctx.promotions === undefined) return merge(ctx, job, action);
+      const r = job.receipt;
+      if (r.verdict !== 'pr_open') return;
+      if (!job.merging && !await promotionPin(ctx, r)) return stop(r, 'DUPLICATE_WORK');
+      return merge(ctx, job, action);
+    }),
     reporter: bind('reporter', (job) => report(ctx, job)),
   };
 }
@@ -170,10 +178,12 @@ async function execute(options: Options, journal: Journal, log: RunLog) {
   const { lock, services: { git }, runId } = options;
   lock.assertUnchanged();
   const previous = journal.load<State>();
+  if (previous && !isDeepStrictEqual(previous.promotions, options.promotions)) throw new Error('Promotion pins changed');
   if (previous?.finished) return previous.receipts;
   const run = { agent: 'system', itemId: null, stage: 'run' } as const;
   log.append({ ...run, policyHash: lock.hash, event: previous ? 'resumed' : 'started' });
-  const state: State = previous ?? { base: await git.base(), receipts: [], usage: { prs: 0, merges: 0 } };
+  const state: State = previous ?? { base: await git.base(), receipts: [], usage: { prs: 0, merges: 0 },
+    ...(options.promotions !== undefined && { promotions: structuredClone(options.promotions) }) };
   const ctx: Context = { ...options, state, save: () => journal.save(state), record: (r) => record(options, r) };
   const measure = options.services.measure;
   const clock = options.overnight;
@@ -216,6 +226,7 @@ async function execute(options: Options, journal: Journal, log: RunLog) {
     if (!state.active && state.queue) {
       const head = await git.base();
       if (head !== state.base) {
+        if (options.promotions !== undefined) throw new Error('Promotion base changed');
         if (options.recoverDependencies) throw new Error('Target changed during refusal recovery');
         state.base = head;
         delete state.baseline;
@@ -319,6 +330,19 @@ export async function runCrew(options: Options): Promise<Receipt[]> {
   }
   if (options.recoverDependencies !== undefined && typeof options.recoverDependencies !== 'boolean') {
     throw new Error('Invalid refusal recovery option');
+  }
+  if (options.promotions !== undefined) {
+    const { policy } = lock;
+    if (!Array.isArray(options.promotions) || options.maxItems !== 1 || options.overnight || options.recoverDependencies
+      || policy.trust_level !== 2 || policy.limits.max_prs_per_night !== 1 || policy.limits.max_merges_per_night !== 1) {
+      throw new Error('Incompatible promotion options');
+    }
+    for (const pin of options.promotions) {
+      if (!pin || pin.item?.class !== 'dependency_bumps' || !/^[a-f0-9]{40}$/.test(pin.base)
+        || !/^[a-f0-9]{40}$/.test(pin.head) || !Number.isSafeInteger(pin.pr) || pin.pr < 1
+        || typeof pin.sourceRun !== 'string' || !/^[a-z][a-z0-9-]{0,47}$/i.test(pin.sourceRun)
+        || pin.sourceRun === runId) throw new Error('Invalid promotion pin');
+    }
   }
   if (options.recoverDependencies) {
     const { policy } = lock;
