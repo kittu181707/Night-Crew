@@ -130,3 +130,16 @@ Codex combined the test edits, applied the owner's limits and schedule, ran chec
 The Tirion session list also shows four completed sessions in the replay checkout. Sessions c5ebf6dd and 5587c658 developed the local scanner, evidence checks and tests. Session 747c4476 corrected profile assignment and scan inputs. Session 5800e783 handled missing analyzer metadata and separated failure stages. Codex ran the Docker scans and checked the receipts.
 
 Session 7eb9e3a8 pinned the Docker executable and restricted the API endpoint to the validated loopback port after Cloud flagged S4036 and S5332.
+
+## After the unattended shift
+
+The [evidence commit](https://github.com/kittu181707/Night-Crew/commit/4af65b9) contains the shift produced by version 19ba30c. These follow-up sessions added ways to inspect and reproduce results. They did not run the shift or change its decisions.
+
+| Tirion session prefix | Contribution |
+| --- | --- |
+| 09523c85 | Wrote the [offline consistency check](../scripts/check-shift.js) and [tests](../test/check-shift.test.js) using the saved evidence. |
+| c475623c | Added duration formatting, assertion count checks and tests for refused items carrying PRs. |
+| 0e1b5a07 | Added optional process and write-count diagnostics to the [Omega recovery test](../test/kill.test.ts). |
+| ddeadf2e | Included the two evidence test suites in the CI check command. |
+
+Codex checked the generated changes, ran the tests, compared receipts with GitHub, wrote documentation and prepared the handover.

@@ -14,6 +14,15 @@ import { dependency, dependencyChanges, shaA, shaB } from './policy-fixtures.js'
 const runId = 'plug';
 const hash = 'f'.repeat(64);
 
+function demo(message: string): void {
+  if (process.env.NIGHT_CREW_DEMO === '1') console.log('[plug demo] ' + message);
+}
+
+function writeCounts(state: KillState): string {
+  const { fixes, refs, pulls, merges } = state.calls;
+  return `Fixer=${fixes} branch=${refs} PR=${pulls} merge=${merges}`;
+}
+
 async function within<T>(promise: Promise<T>, milliseconds: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -33,6 +42,7 @@ async function worker(directory: string, mode: 'kill' | 'resume') {
   const child = spawn(process.execPath, [fileURLToPath(new URL('./kill-worker.js', import.meta.url)), directory, mode], {
     stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
   });
+  demo(`Spawned child PID=${child.pid ?? 'unavailable'} mode=${mode} item=${dependency.id}`);
   let output = '';
   let killed = false;
   let messageError: unknown;
@@ -45,8 +55,10 @@ async function worker(directory: string, mode: 'kill' | 'resume') {
       assert.deepEqual(message, { event: 'published' });
       assert.equal(mode, 'kill');
       assert.equal(killed, false, 'Only one publication barrier is permitted');
+      demo(`IPC publication barrier reached: PID=${child.pid} item=${dependency.id} stage=verifier; local branch ref persisted, response still pending`);
       killed = child.kill('SIGKILL');
       assert.ok(killed, 'The parent must successfully request an actual process kill');
+      demo(`Real SIGKILL requested: PID=${child.pid} item=${dependency.id} stage=verifier`);
     } catch (error) {
       messageError = error;
       child.kill('SIGKILL');
@@ -77,6 +89,7 @@ async function worker(directory: string, mode: 'kill' | 'resume') {
     assert.equal(result.signal, null, output);
     assert.equal(result.code, 0, output);
   }
+  demo(`Exit confirmed: PID=${child.pid} mode=${mode} item=${dependency.id} code=${result.code} signal=${result.signal}`);
 }
 
 function journalState(directory: string): State {
@@ -104,6 +117,7 @@ test('real Omega Level 2 resumes a SIGKILL during Verifier publication without d
   const directory = mkdtempSync(join(tmpdir(), 'crew-kill-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
 
+  demo('Real Omega workflow + persisted checkpoint; external services (GitHub, SonarQube, Tirion, sandbox and model) are local simulations. No live service writes.');
   await worker(directory, 'kill');
   const interrupted = journalState(directory);
   assert.ok(interrupted.checkpoint, 'A real Omega checkpoint must survive the process kill');
@@ -125,6 +139,11 @@ test('real Omega Level 2 resumes a SIGKILL during Verifier publication without d
   assert.equal(interruptedEvents.at(-1)?.agent, 'verifier');
   assert.equal(interruptedEvents.at(-1)?.event, 'started');
   assert.equal(interruptedEvents.filter(e => e.agent === 'verifier' && e.event === 'completed').length, 0);
+  assert.equal(interrupted.active?.receipt.item.id, dependency.id);
+  const interruptedEvent = interruptedEvents.at(-1)!;
+  demo(`Interruption checked: item=${interrupted.active?.receipt.item.id} agent=${interruptedEvent.agent} stage=${interruptedEvent.stage} event=${interruptedEvent.event}; Omega checkpoint present, unfinished`);
+  demo(`Before restart, checked simulated writes: ${writeCounts(before)}`);
+  demo(`Restarting from saved Omega checkpoint: same item=${interrupted.active?.receipt.item.id}; Verifier has not completed`);
 
   await worker(directory, 'resume');
   const receipts = resultReceipts(directory);
@@ -167,13 +186,18 @@ test('real Omega Level 2 resumes a SIGKILL during Verifier publication without d
   const runs = events.filter(e => e.agent === 'system' && e.stage === 'run');
   assert.deepEqual(runs.map(e => e.event), ['started', 'resumed', 'completed']);
   assert.equal(events.filter(e => e.agent === 'verifier' && e.event === 'completed').length, 1);
+  demo(`Resume checked: item=${receipt.item.id} verdict=${receipt.verdict}; run events=${runs.map(e => e.event).join(' -> ')}; Verifier completions=${events.filter(e => e.agent === 'verifier' && e.event === 'completed').length}`);
+  demo(`Checked simulated writes before -> after: ${writeCounts(before)} -> ${writeCounts(completedRemote)}`);
 
   // A second fresh process opens the same finished journal and must do no work.
+  demo(`Second restart: item=${receipt.item.id} stage=finished; checking no-op against saved state, receipt and log`);
   await worker(directory, 'resume');
   assert.deepEqual(resultReceipts(directory), receipts);
-  assert.deepEqual(remoteState(directory), completedRemote);
+  const secondRemote = remoteState(directory);
+  assert.deepEqual(secondRemote, completedRemote);
   assert.deepEqual(journalState(directory), completed);
   assert.deepEqual(readdirSync(join(directory, runId)).filter(name => name.endsWith('.json')), receiptNames);
   assert.equal(readFileSync(receiptPath, 'utf8'), savedReceipt);
   assert.equal(readFileSync(logPath, 'utf8'), savedLog, 'No duplicate terminal run or resume event after completion');
+  demo(`Second no-op confirmed: item=${receipt.item.id} stage=finished; checked simulated writes ${writeCounts(completedRemote)} -> ${writeCounts(secondRemote)}; full remote state, journal, receipts and log unchanged`);
 });

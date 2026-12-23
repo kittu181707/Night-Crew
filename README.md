@@ -43,7 +43,28 @@ npm run dry-run -- kittu181707/night-crew-highlightjs
 
 Open the printed `runs/<run-id>/index.html` locally. Substitute any public GitHub `owner/repo` with a root npm lockfile. Omit the name to use the demo fork from `.env.example`. The reviewer discovers the default branch, reads the npm manifests at the pinned commit and checks live version changes against a read-only policy. It never sends the repository a write request. Missing scans appear as warnings and the command exits with a nonzero status.
 
+### Verify the completed shift offline
+
+With Node.js 22.18 or newer, run this from the clone. No install, Docker or tokens are needed.
+
+```sh
+node scripts/check-shift.js night-1798018200000
+```
+
+The [checker](scripts/check-shift.js) compares the policy digest, timeline, receipts, test totals, PR and squash gates, and observations. It prints elapsed time separately from monitoring after the last decision. This checks consistency within the committed evidence. Use the [GitHub links](docs/shift.md) to compare it with the actual merges.
+
 ### Pull the plug
+
+**Real Omega, isolated services.** After the install and build above, run this in PowerShell. The test uses the actual Omega workflow, SQLite checkpoint and child processes. GitHub, Tirion, SonarQube, tests of the target and model calls use local simulations. No live services or credentials are needed.
+
+```powershell
+$env:NIGHT_CREW_DEMO = '1'
+node --test --test-reporter=spec dist/test/kill.test.js
+```
+
+On macOS or Linux, use `NIGHT_CREW_DEMO=1 node --test --test-reporter=spec dist/test/kill.test.js`. The supervisor kills the verifier after branch publication, confirms the exit, then starts a different process on the same checkpoint. Look for one Fixer call, one branch, one PR and one merge. A second restart must leave the log, receipt, journal and remote state unchanged. [Inspect the assertions](test/kill.test.ts) and compare the [separate live fork drill](runs/trial-publish-drill/drill.jsonl).
+
+**Live inventory, read-only review.** This second test uses Docker and the public fork. It exercises the deterministic Level 0 reviewer separately from Omega.
 
 After setup, run the following command with Docker running.
 
